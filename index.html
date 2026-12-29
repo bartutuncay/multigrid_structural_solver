@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multigrid · Plane stress</title>
+<style>*{box-sizing:border-box}
+:root{font:14px "Segoe UI",sans-serif;background:#f1f4f8;color:#172d47;--muted:#576b80;--line:#dae2eb;--blue:#164fc9;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+header,nav,.row,#tools,#context,#force,#force label,#view label{display:flex;align-items:center;gap:9px}
+header{padding:13px 22px;border-bottom:1px solid var(--line);background:white}
+h1{font-size:21px;letter-spacing:-.7px}
+h2{font-size:15px;letter-spacing:-.25px}
+.sub{padding-left:16px;margin-left:8px;border-left:1px solid var(--line);color:var(--muted)}
+.modes{display:flex;align-items:center;margin-left:10px;border-radius:7px;background:#eef3f9;padding:3px;font-size:13px}
+.modes a,.modes b{padding:5px 10px;border-radius:5px;text-decoration:none;color:var(--muted)}
+.modes b{background:white;color:var(--blue);box-shadow:0 1px 3px #1529441a}
+.modes a:hover{color:var(--blue)}
+@media(max-width:860px){.modes{margin:0;font-size:12px}.modes a,.modes b{padding:4px 6px}}
+nav,#undo{margin-left:auto}
+button,input,select{font:inherit;font-size:13px;color:inherit;min-width:0;padding:8px 10px;border:1px solid #cbd6e3;background:white;border-radius:6px}
+button,select,summary{cursor:pointer}
+button,summary{font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled),button.active{border-color:#719dee;background:#edf4ff;color:var(--blue)}
+button.primary,button.primary:hover{background:var(--blue);color:white;padding:9px 24px;border-color:var(--blue)}
+button.link{background:transparent;border:none;color:var(--blue);padding:3px;font-size:12px}
+:focus-visible{outline:2px solid #3a80ff;outline-offset:1px}
+main{display:grid;grid-template-columns:264px minmax(0,1fr) 253px;min-height:calc(100vh - 64px)}
+aside{background:white;border-right:1px solid var(--line)}
+aside.right{border-right:0;border-left:1px solid var(--line)}
+aside section{padding:17px 19px;border-bottom:1px solid var(--line)}
+aside label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+aside input,aside select{width:100%;padding:7px 8px;color:#172d47}
+.row{justify-content:space-between}
+.three,.two{display:grid;gap:9px;margin:11px 0 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#preset{margin-top:11px}
+.three+.row{margin-top:7px}
+small,footer,#counter,#coord,#context{font-size:12px;color:var(--muted);line-height:1.5}
+#palette{display:grid;gap:5px;margin:10px 0}
+#palette button{text-align:left;display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;padding:8px}
+#palette i,.key i{display:inline-block;height:12px;width:12px;border-radius:3px}
+#palette small{margin-left:auto;font-size:11px}
+summary{font-size:13px;padding:5px 0}
+details label{margin-top:8px}
+#matFields label{margin:0}
+#conditions{margin:7px 0;max-height:205px;overflow:auto}
+.condition{padding:7px 0;font-size:12px;display:flex;align-items:center;gap:6px}
+.condition strong{font-weight:600}
+.condition small{display:block}
+.condition i{width:3px;height:29px;border-radius:3px;background:#0a927d}
+.condition.load i{background:#e36c2f}
+.condition button{margin-left:auto;padding:1px 6px;border:0;font-size:17px;color:#687a90}
+article{min-width:0;padding:20px 22px;display:flex;flex-direction:column}
+.heading{margin-bottom:14px}
+.heading h2{font-size:19px}
+#state{border-radius:20px;padding:5px 11px;font-size:12px;font-weight:600;background:#e2eaf5;color:#375577}
+#state.ok{background:#d6f1e8;color:#12634c}
+#alert{background:#fff0d6;padding:10px 14px;margin:0 0 12px;color:#8b4b08;font-size:13px;border-radius:7px}
+.work{background:white;border:1px solid var(--line);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;min-height:620px;height:calc(100vh - 175px);max-height:1200px}
+#tools{gap:5px;flex-wrap:wrap;padding:13px 15px 6px}
+#tools button{font-size:12px;padding:7px 10px}
+#tools button.active{background:#1b54c9;color:white;border-color:#1b54c9}
+#context{padding:2px 16px 10px;min-height:41px;flex-wrap:wrap}
+#force input{width:67px}
+#context select,#force input{padding:4px 6px}
+#view{background:#f9fafc;padding:9px 16px;border-block:1px solid var(--line);justify-content:flex-start;gap:16px}
+#field{margin-right:auto;font-weight:600;padding:6px 8px;max-width:55%}
+#view label{gap:5px;font-size:13px}
+input[type=checkbox],input[type=range]{margin:0;accent-color:var(--blue);cursor:pointer}
+#plot{position:relative;flex:1;min-height:280px;background:radial-gradient(#dce4ed .65px,transparent 1px) center/15px 15px}
+#coord{position:absolute;left:12px;bottom:3px;pointer-events:none}
+canvas{width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:none}
+#scale{padding:10px 12%;font-size:11px;color:var(--muted);text-align:center}
+#scale .bar{height:9px;border-radius:4px;margin-bottom:4px}
+.key{display:inline-flex;align-items:center;gap:5px;margin:4px 8px}
+#history{border-top:1px solid var(--line);padding:12px 17px;font-size:13px}
+#history .row+.row{margin-top:7px}
+#history button{padding:0 9px;font-size:18px}
+#slider{flex:1;padding:0}
+footer{margin-top:10px}
+dl{margin:11px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12px}
+dt{color:var(--muted)}
+dd{font-weight:600;text-align:right;margin:0}
+#probe strong,#response strong{display:block;margin-top:11px;font-size:13px;color:var(--blue)}
+#response b{display:block;font-size:24px;letter-spacing:-.6px;margin:12px 0 0}
+#chart svg{width:100%;display:block;margin-top:10px}
+#chart text{fill:var(--muted);font-size:11px}
+.right small{display:block;margin-top:9px}
+dialog{max-width:min(570px,95vw);border:0;border-radius:12px;padding:24px;line-height:1.55;color:inherit}
+dialog::backdrop{background:#0a233d66}
+dialog p{margin-top:12px}
+@media(max-width:1100px){
+ main{grid-template-columns:242px minmax(0,1fr)}
+ article{padding:16px}
+ .right{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr)}
+ aside section{padding:14px}
+}
+@media(max-width:750px){
+ header,nav{flex-wrap:wrap;gap:6px}
+ header{padding:10px 13px}
+ .sub{display:none}
+ nav{order:3;width:100%}
+ nav button{flex:1;font-size:12px;padding:7px 4px}
+ #run{margin-left:auto}
+ main{display:flex;flex-direction:column}
+ article{order:-1;padding:11px}
+ .right{display:block}
+ #tools{padding:9px 8px 4px}
+ #tools button{padding:6px;font-size:11px}
+ #view{padding:7px;gap:9px}
+ #view label{font-size:12px}
+ #scale{padding:10px 6%}
+ .work{height:auto;min-height:600px}
+ #plot{min-height:315px}
+ #chart{max-width:240px}
+}
+</style>
+<header>
+  <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="#164bce" stroke-width="2.2" aria-hidden="true">
+    <path d="M2 11 18 3 34 11 18 19Z" fill="#c9e1ff"/><path d="M2 18 18 26 34 18M2 25 18 33 34 25M10 7 26 15M10 15 26 7"/>
+  </svg>
+  <h1>Multigrid</h1><div class="modes"><b>2D</b><a href="solid.html" target="_blank" rel="noopener">3D solids</a></div>
+  <nav><button id="help">Method</button><button id="open">Open</button><button id="save">Save</button><button id="export" disabled>Export CSV ↓</button></nav>
+  <button class="primary" id="run">▶ &nbsp; Solve</button><input hidden id="file" type="file" accept=".json">
+</header>
+<main>
+<aside>
+  <section>
+    <h2>Domain</h2>
+    <select id="preset" aria-label="Start a new project"><option value="">New model…</option><option value="blank">Blank grid</option><option value="wall">RC wall with opening</option><option value="plate">Perforated steel plate</option><option value="bracket">Steel bracket</option><option value="beam">RC beam with steel pad</option></select>
+    <div class="three">
+      <label>Columns<input id="nx" type="number" min="1" max="64"></label>
+      <label>Rows<input id="ny" type="number" min="1" max="64"></label>
+      <label>Tile mm<input id="pitch" type="number" min=".1" step="any"></label>
+    </div>
+    <div class="row"><small id="size"></small><button id="resize" class="link">Apply size</button></div>
+  </section>
+  <section>
+    <div class="row"><h2>Materials</h2><button id="add" class="link">+ Add</button></div>
+    <div id="palette"></div>
+    <details id="props"><summary>Material properties</summary>
+      <label>Constitutive law<select id="law"><option value="mcft1987">Concrete · MCFT 1987</option><option value="mcft2014">Concrete · MCFT 2014</option><option value="steel">Steel · Elastic</option></select></label>
+      <div class="two" id="matFields"></div>
+    </details>
+  </section>
+  <section>
+    <h2>Supports &amp; loads</h2>
+    <div id="conditions"></div>
+    <small>Coordinates in tiles from lower left.<br>Forces are totals in kN. +Y points up.</small>
+  </section>
+  <section>
+    <h2>Analysis</h2>
+    <div class="two">
+      <label>Cells per tile<select id="depth"><option value="2">2 × 2</option><option value="4">4 × 4</option><option value="8">8 × 8</option><option value="16">16 × 16</option></select></label>
+      <label>Load steps<input id="steps" min="1" max="60" type="number"></label>
+    </div>
+  </section>
+</aside>
+<article>
+  <div class="row heading"><h2 id="title">Plane stress model</h2><span id="state" role="status"></span></div>
+  <p id="alert" hidden role="alert"></p>
+  <section class="work">
+    <div id="tools">
+      <button data-tool="inspect">Inspect</button><button data-tool="draw">Draw</button><button data-tool="erase">Erase</button><button data-tool="support">Support</button><button data-tool="load">Load</button>
+      <button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+    </div>
+    <div id="context">
+      <span id="hint"></span>
+      <select id="axis" aria-label="Restrain directions" hidden><option value="xy">Lock X + Y</option><option value="y">Lock Y</option><option value="x">Lock X</option></select>
+      <div id="force" hidden><label>Fx <input id="fx" type="number" value="0"></label><label>Fy <input id="fy" type="number" value="-100"></label> kN</div>
+    </div>
+    <div id="view" class="row">
+      <select id="field" aria-label="Contour field"></select>
+      <label><input id="lines" type="checkbox"> Grid</label>
+      <label><input id="warp" type="checkbox"> Deform</label>
+    </div>
+    <div id="plot"><canvas id="map" aria-label="Interactive plane stress domain"></canvas><span id="coord"></span></div>
+    <div id="scale"></div>
+    <div id="history">
+      <div class="row"><strong id="factor">Load path</strong><span id="counter"></span></div>
+      <div class="row"><button id="prev" aria-label="Previous step">‹</button><input id="slider" type="range" aria-label="Load step" min="0" max="0" value="0"><button id="next" aria-label="Next step">›</button></div>
+    </div>
+  </section>
+  <footer>2D finite differences · Geometric multigrid · Small displacements · Research use</footer>
+</article>
+<aside class="right">
+  <section><h2>Response</h2><div id="response"></div><div id="chart"></div></section>
+  <section><div class="row"><h2>Inspector</h2><button id="peak" class="link">Peak |value|</button></div><div id="probe"></div></section>
+  <section><h2>Equilibrium</h2><div id="balance"></div></section>
+</aside>
+</main>
+<dialog id="method">
+  <form method="dialog"><button style="float:right">Close</button></form>
+  <h2>Modelling in Multigrid</h2>
+  <p>Choose Blank grid or start from an example. Set the tile size in mm and apply it. Draw rectangular regions by dragging between tiles. Use Erase to cut openings. Materials share motion across interfaces. The solid must connect along edges.</p>
+  <p>Select Support or Load and click a grid intersection for a point. Drag along a row or column for a line. Each load is the total force over its line. All loads ramp together. Restrain both translations and rotation. Use Undo to reverse an edit.</p>
+  <p>Each tile is subdivided for analysis. The solver balances tractions using centred differences with an alternating displacement penalty. Geometric multigrid V-cycles precondition conjugate gradients. RC uses iterated MCFT secants, smeared reinforcement and estimated crack widths. A zero tensile strength selects the preset. Steel remains elastic at and beyond yield.</p>
+  <p>Inspect cell averages and southwest node displacements. The response plot tracks the largest nodal movement, whose location can change. Colours rescale by step. The CSV contains the path and the current cell and node tables, including reactions. Positive X points right. Tension is positive.</p>
+  <p>Study grid sensitivity. Point loads, supports and sharp corners can produce strongly grid-dependent stresses. Shapes follow tile boundaries. Refining cells preserves a stepped boundary. No buckling, bending out of plane, cyclic effects or design checks. A failed solve does not establish collapse.</p>
+  <p>MembCheck material laws © 2026 bartutuncay, MPL 2.0. <button id="license">License</button> <button id="source">Source</button></p>
+</dialog>
+<script id="engine" type="text/plain">"use strict";
+
+// Concrete and orthogonal steel. Internal units are MPa, mm and unit strain.
+const Materials = (() => {
+  const { abs, min, max, sqrt } = Math;
+  const models = ["mcft2014", "mcft1987", "cmm", "csfm"];
+  const clamp = (x, lo, hi) => max(lo, min(hi, x));
+
+  function settings(input, defaults, name) {
+    if (!input || typeof input !== "object" || Array.isArray(input)) {
+      throw Error("Expected an object for " + name + ".");
+    }
+    for (const key of Object.keys(input)) {
+      if (!Object.hasOwn(defaults, key)) throw Error("Unknown " + name + " setting " + key);
+    }
+    return { ...defaults, ...input };
+  }
+
+  function check(value, name, valid = true) {
+    if (!Number.isFinite(value) || !valid) throw Error("Invalid value for " + name + ".");
+  }
+
+  function steel(input, name) {
+    const bar = settings(input, {
+      ratio: null, yield_mpa: 450, modulus_mpa: 200000, initial_strain: 0
+    }, name);
+    check(bar.ratio, name + " ratio", bar.ratio >= 0 && bar.ratio < 1);
+    check(bar.yield_mpa, name + " yield", bar.yield_mpa > 0);
+    check(bar.modulus_mpa, name + " modulus", bar.modulus_mpa > 0);
+    check(bar.initial_strain, name + " initial strain");
+    return bar;
+  }
+
+  function normalize(input) {
+    const p = settings(input, {
+      concrete: {}, steel_x: null, steel_y: null, crack_spacing_x_mm: 150, crack_spacing_y_mm: 150
+    }, "panel");
+    const c = settings(p.concrete, {
+      model: "mcft1987", strength_mpa: 30, peak_strain: 0.002, aggregate_mm: 19,
+      bond_parameter_mm: 100, free_strain: 0, tensile_strength_mpa: null, fracture_energy_n_mm: null
+    }, "concrete");
+    if (!models.includes(c.model)) throw Error("Unknown concrete model.");
+    for (const key of ["strength_mpa", "peak_strain", "bond_parameter_mm"]) {
+      check(c[key], key, c[key] > 0);
+    }
+    for (const key of ["tensile_strength_mpa", "fracture_energy_n_mm"]) {
+      if (c[key] !== null) check(c[key], key, c[key] > 0);
+    }
+    check(c.aggregate_mm, "aggregate size", c.aggregate_mm >= 0);
+    check(c.free_strain, "free strain");
+    check(p.crack_spacing_x_mm, "X spacing", p.crack_spacing_x_mm > 0);
+    check(p.crack_spacing_y_mm, "Y spacing", p.crack_spacing_y_mm > 0);
+    return { ...p, concrete: c, steel_x: steel(p.steel_x, "Steel X"), steel_y: steel(p.steel_y, "Steel Y") };
+  }
+
+  function steelStress(bar, strain, history) {
+    const e = strain + bar.initial_strain;
+    const fy = bar.yield_mpa;
+    const backbone = clamp(bar.modulus_mpa * e, -fy, fy);
+    // The compatibility bound at reversal is documented in METHODS.md.
+    const unloading = bar.modulus_mpa * (e - history);
+    return clamp(backbone > 0 ? min(backbone, unloading) : max(backbone, unloading), -fy, fy);
+  }
+
+  // Invert the stabilized elastic tension chord, bounded by the composite stiffness.
+  function chordStress(bar, strain, ratio, ft, modulus) {
+    const e = strain + bar.initial_strain;
+    if (e <= 0 || bar.ratio === 0) return steelStress(bar, strain, 0);
+    const area = (1 - bar.ratio) / bar.ratio;
+    const transfer = 0.5 * ratio * ft * area;
+    return min(bar.yield_mpa, bar.modulus_mpa * e + min(transfer, modulus * area * e));
+  }
+
+  function crackLimit(c, s, x, y, shear) {
+    if (s <= 1e-12) return x;
+    if (c <= 1e-12) return y;
+    const usable = min(shear, abs(x - y) * c * s);
+    return min(x * c * c + y * s * s, x + usable * s / c, y + usable * c / s);
+  }
+
+  function panel(input, model) {
+    const p = normalize(input);
+    const { concrete, steel_x: x, steel_y: y } = p;
+    const fc = concrete.strength_mpa;
+    const peak = concrete.peak_strain;
+    const field = model === "cmm" || model === "csfm";
+    const modern = model === "mcft2014";
+    const shape = max(1.1, 0.8 + fc / 17);
+    const modulus = modern ? fc * shape / ((shape - 1) * peak) : 2 * fc / peak;
+    function tensileStrength() {
+      if (concrete.tensile_strength_mpa !== null) return concrete.tensile_strength_mpa;
+      if (field) return 0.3 * fc ** (2 / 3);
+      if (modern) return min(0.15 * fc, 1.4 * (1 + 0.01 * fc));
+      return 0.3321819 * sqrt(fc);
+    }
+
+    function strength(e) {
+      if (model === "cmm") return min(fc, fc ** (2 / 3) / (0.4 + 30 * max(0, e)));
+      if (model === "csfm") {
+        const eta = min(1, (30 / fc) ** (1 / 3));
+        return fc * eta * (e > 0 ? 1 / (1.2 + 55 * e) : 1);
+      }
+      const softening = modern ? max(170, 3 * fc) : 170;
+      return fc / max(1, 0.8 + softening * e);
+    }
+
+    const ft = tensileStrength();
+    const cracking = ft / modulus;
+    const spacing = (c, s) => 1 / (abs(c) / p.crack_spacing_x_mm + abs(s) / p.crack_spacing_y_mm);
+
+    function principal(e, transverse, length) {
+      if (e >= 0) {
+        if (field) return 0;
+        if (e <= cracking) return modulus * e;
+        if (concrete.fracture_energy_n_mm !== null) {
+          const opening = length * (e - cracking);
+          return ft * Math.exp(-ft * opening / concrete.fracture_energy_n_mm);
+        }
+        const k = modern ? 3.6 * concrete.bond_parameter_mm : 500;
+        return ft / (1 + sqrt(k * e));
+      }
+      const softened = strength(transverse);
+      const ratio = model === "csfm" ? min(1, -e / peak) : -e / peak;
+      if (!modern) return -softened * max(0, ratio * (2 - ratio));
+      const n = max(1.1, 0.8 + softened / 17);
+      const k = ratio > 1 ? max(1, 0.67 + softened / 62) : 1;
+      return -softened * n * ratio / (n - 1 + ratio ** (n * k));
+    }
+
+    function evaluate(strain, history = [0, 0]) {
+      const [ex, ey, gamma] = strain;
+      const mean = (ex + ey) / 2 - concrete.free_strain;
+      const radius = Math.hypot(ex - ey, gamma) / 2;
+      const e1 = mean + radius, e2 = mean - radius;
+      const angle = 0.5 * Math.atan2(gamma, ex - ey);
+      const c = Math.cos(angle), s = Math.sin(angle);
+      const length = spacing(c, s);
+      let sx, sy;
+      if (field) {
+        // Only CMM projects a shared diagonal spacing onto each bar direction.
+        const chordRatio = (cosine, maximum) => model === "csfm" ? 0.67 :
+          0.67 * (length / (max(abs(cosine), 1e-12) * maximum));
+        sx = chordStress(x, ex, chordRatio(c, p.crack_spacing_x_mm), ft, modulus);
+        sy = chordStress(y, ey, chordRatio(s, p.crack_spacing_y_mm), ft, modulus);
+      } else {
+        sx = steelStress(x, ex, history[0]);
+        sy = steelStress(y, ey, history[1]);
+      }
+      let f1 = principal(e1, e2, length);
+      const f2 = principal(e2, e1, spacing(s, c));
+      if (modern && e2 < 0) {
+        // Compatibility cap, separate from the bond and crack checks.
+        const factor = -e2 > peak ? 0.05 : clamp(1.05 + f2 / (strength(e1) + 1e-6), 0.05, 1);
+        f1 = min(f1, factor * ft);
+      }
+      let width = 0, shear = 0;
+      if (field) {
+        width = 0.67 * length * max(0, e1);
+      } else if (e1 > cracking) {
+        width = length * (e1 - cracking);
+        shear = 0.18 * sqrt(fc) / (0.31 + 24 * width / (concrete.aggregate_mm + 16));
+        f1 = min(f1, crackLimit(abs(c), abs(s),
+          x.ratio * (x.yield_mpa - sx), y.ratio * (y.yield_mpa - sy), shear));
+      }
+      const stress = [
+        f1 * c * c + f2 * s * s + x.ratio * sx,
+        f1 * s * s + f2 * c * c + y.ratio * sy,
+        (f1 - f2) * c * s
+      ];
+      const plastic = field ? [0, 0] : [
+        ex + x.initial_strain - sx / x.modulus_mpa,
+        ey + y.initial_strain - sy / y.modulus_mpa
+      ];
+      return { strain, stress, e1, e2, f1, f2, angle, sx, sy, width, shear, plastic };
+    }
+
+    function secant(state) {
+      const ratio = (f, e, initial) => abs(e) <= 1e-10 ? initial : f / e;
+      const a = ratio(state.f1, state.e1, modulus);
+      const b = ratio(state.f2, state.e2, modulus);
+      const diagonal = [a, b, a * b / (a + b + 1e-6) + 1e-6];
+      const bars = [
+        x.ratio * ratio(state.sx, state.strain[0] + x.initial_strain, x.modulus_mpa),
+        y.ratio * ratio(state.sy, state.strain[1] + y.initial_strain, y.modulus_mpa), 0
+      ];
+      const c = Math.cos(state.angle), s = Math.sin(state.angle);
+      const T = [[c*c, s*s, c*s], [s*s, c*c, -c*s], [-2*c*s, 2*c*s, c*c-s*s]];
+      return T.map((_, i) => T.map((_, j) =>
+        diagonal.reduce((sum, d, k) => sum + d * T[k][i] * T[k][j], 0) + (i === j ? bars[i] : 0)
+      ));
+    }
+    return { evaluate, secant, modulus, peak, cracking, prestress: [x.initial_strain, y.initial_strain] };
+  }
+  return { normalize, panel, models };
+})();
+
+function grid(p,geo,n,coarse) {
+  const nodes=[], index=new Map(), blocks=[], cells=[], transfer=[];
+  const fine=n===p.depth, panels=new Map();
+  function vertex(x,y) {
+    const scale=geo.spacing?1/geo.spacing:1e6;
+    const key=Math.round(x*scale)+","+Math.round(y*scale);
+    if(!index.has(key)){
+      index.set(key,nodes.length);
+      nodes.push({x,y,fixed:false,...geo.vertex?.(x,y)});
+    }
+    return index.get(key);
+  }
+  for(const [k,b] of geo.blocks.entries()){
+    const nx=b.nx*n,ny=b.ny*n,dx=b.w/nx,dy=b.h/ny, ids=[];
+    blocks.push({ids,nx,ny});
+    for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++) {
+      const id=vertex(b.x+i*dx,b.y+j*dy);
+      ids.push(id);
+      if(coarse && !transfer[id]) {
+        const parent=coarse.blocks[k], list=[];
+        for(let y=j>>1;y<=Math.ceil(j/2);y++) for(let x=i>>1;x<=Math.ceil(i/2);x++)
+          list.push(parent.ids[y*(parent.nx+1)+x]);
+        transfer[id]=list;
+      }
+      if(!fine||!i||!j) continue;
+      const t=ids.length-1;
+      const v=[ids[t-nx-2],ids[t-nx-1],id,ids[t-1]];
+      const [rx,ry]=b.mat?[b.rx,b.ry]:geo.ratios(p,b.kind,i-1,j-1,n,dx,dy);
+      const key=rx+","+ry;
+      if(!b.mat&&!panels.has(key)) panels.set(key,material(p,rx,ry));
+      const mat=b.mat||panels.get(key);
+      const cell={v,dx,dy,region:b.region,kind:b.kind,line:b.line,floor:b.floor,rx,ry,mat,history:[0,0],
+        // Mixed difference penalty suppresses alternating displacements.
+        penalty:mat.E*(mat.thickness??p.width)*(dx/dy+dy/dx)/24};
+      cells.push(cell);
+      if(geo.load) geo.load(b,n,v,nodes);
+    }
+  }
+  const locked=Uint8Array.from(nodes.flatMap(v=>[+v.fixed,+v.fixed]));
+  return {nodes,blocks,cells,transfer,n,size:2*nodes.length,locked};
+}
+
+
+"use strict";
+
+const zeros=n=>new Float64Array(n);
+function dot(x,y) {
+  let s=0;
+  for(let i=0;i<x.length;i++) s+=x[i]*y[i];
+  return s;
+}
+function axpy(x,a,y) {
+  for(let i=0;i<x.length;i++) x[i]+=a*y[i];
+}
+
+function sparse(size) {
+  return Array.from({length:size},()=>new Map());
+}
+function addEntry(row,j,a) {
+  row.set(j,(row.get(j)||0)+a);
+}
+
+// The reference operator is the small-strain force stencil. Fixed support
+// rows are empty. Restriction and interpolation omit fixed components.
+function reference(g,t) {
+  const rows=sparse(g.size);
+  for(const c of g.cells) {
+    const [a,b,d,e,f,h]=c.mat.D;
+    for(let i=0;i<4;i++) {
+      const I=2*c.v[i];
+      if(g.nodes[I/2].fixed) continue;
+      const x=(i===0||i===3?-1:1)/(2*c.dx),y=(i<2?-1:1)/(2*c.dy);
+      const V=c.dx*c.dy*(c.mat.thickness??t);
+      for(let j=0;j<4;j++) {
+        const J=2*c.v[j];
+        if(g.nodes[J/2].fixed) continue;
+        const X=(j===0||j===3?-1:1)/(2*c.dx),Y=(j<2?-1:1)/(2*c.dy);
+        const q=((i+j)%2?-1:1)*c.penalty;
+        addEntry(rows[I],J,V*(x*(a*X+d*Y)+y*(d*X+h*Y))+q);
+        addEntry(rows[I],J+1,V*(x*(b*Y+d*X)+y*(f*Y+h*X)));
+        addEntry(rows[I+1],J,V*(y*(b*X+f*Y)+x*(d*X+h*Y)));
+        addEntry(rows[I+1],J+1,V*(y*(e*Y+f*X)+x*(f*Y+h*X))+q);
+      }
+    }
+  }
+  for(let i=0;i<rows.length;i++){
+    if(g.locked[i]) rows[i].clear();
+    else for(const j of rows[i].keys()) if(g.locked[j]) rows[i].delete(j);
+  }
+  return rows;
+}
+
+function galerkin(rows,fine,coarse) {
+  const out=sparse(coarse.size);
+  for(let i=0;i<rows.length;i++){
+    const left=fine.transfer[i>>1];
+    for(const [j,a] of rows[i]) {
+      const right=fine.transfer[j>>1], v=a/(left.length*right.length);
+      if(!v) continue;
+      for(const l of left) if(!coarse.locked[2*l+(i&1)])
+        for(const r of right) if(!coarse.locked[2*r+(j&1)])
+          addEntry(out[2*l+(i&1)],2*r+(j&1),v);
+    }
+  }
+  return out;
+}
+
+// Choose the narrower band from two coordinate orderings.
+function bottomSolver(rows,g) {
+  let order,w=Infinity;
+  const components=g.components||2;
+  const orders=components===3?["xyz","xzy","yxz","yzx","zxy","zyx"]:["xy","yx"];
+  for(const [a,b,c] of orders){
+    const ids=g.nodes.map((_,i)=>i)
+      .sort((i,j)=>g.nodes[i][a]-g.nodes[j][a]||g.nodes[i][b]-g.nodes[j][b]||(c?g.nodes[i][c]-g.nodes[j][c]:0))
+      .flatMap(i=>components===3?[3*i,3*i+1,3*i+2]:[2*i,2*i+1]).filter(i=>!g.locked[i]);
+    const index=new Int32Array(g.size);
+    ids.forEach((v,i)=>index[v]=i);
+    let width=1;
+    ids.forEach((v,i)=>{for(const j of rows[v].keys()) width=Math.max(width,i-index[j]+1)});
+    if(width<w){w=width;order=ids}
+  }
+  const n=order.length;
+  const L=zeros(w*n);
+  for(let i=0;i<n;i++){
+    const lo=Math.max(0,i-w+1);
+    for(let j=lo;j<=i;j++){
+      let a=rows[order[i]].get(order[j])||0;
+      for(let k=lo;k<j;k++) a-=L[i*w+i-k]*L[j*w+j-k];
+      if(i===j && !(a>0)) throw Error("Singular coarse grid. Check geometry and restraints.");
+      L[i*w+i-j]=i===j?Math.sqrt(a):a/L[j*w];
+    }
+  }
+  return (b,x)=>{
+    for(let i=0;i<n;i++){
+      let a=b[order[i]];
+      for(let j=Math.max(0,i-w+1);j<i;j++) a-=L[i*w+i-j]*x[order[j]];
+      x[order[i]]=a/L[i*w];
+    }
+    for(let i=n-1;i>=0;i--){
+      let a=x[order[i]];
+      for(let j=i+1;j<Math.min(n,i+w);j++) a-=L[j*w+j-i]*x[order[j]];
+      x[order[i]]=a/L[i*w];
+    }
+  };
+}
+
+function compressRows(rows,size) {
+  const start=new Int32Array(size+1),diag=zeros(size);
+  const col=[],val=[];
+  rows.forEach((row,i)=>{
+    diag[i]=row.size?1/row.get(i):0;
+    for(const [j,a] of row) if(i!==j&&a){col.push(j);val.push(a)}
+    start[i+1]=col.length;
+  });
+  return {start,diag,J:Int32Array.from(col),A:Float64Array.from(val)};
+}
+
+function cycle(levels,t,levelMatrix) {
+  const components=levels[0].components||2;
+  function setup(k,rows) {
+    const g=levels[k];
+    if(k===levels.length-1) return bottomSolver(rows,g);
+    const coarse=levels[k+1], bc=zeros(coarse.size),xc=zeros(coarse.size);
+    const next=setup(k+1,levelMatrix?levelMatrix(coarse):galerkin(rows,g,coarse));
+    const {start,diag,J,A}=rows.start?rows:compressRows(rows,g.size);
+    function sweep(b,x,dir){
+      for(let i=dir===1?0:g.size-1;i>=0&&i<g.size;i+=dir){
+        let sum=b[i];
+        for(let j=start[i];j<start[i+1];j++) sum-=A[j]*x[J[j]];
+        x[i]=sum*diag[i];
+      }
+    }
+    return (b,x)=>{
+      x.fill(0);
+      sweep(b,x,1);
+      bc.fill(0);
+      for(let i=0;i<g.size;i++) if(diag[i]){
+        let r=b[i]-x[i]/diag[i];
+        for(let j=start[i];j<start[i+1];j++) r-=A[j]*x[J[j]];
+        const list=g.transfer[Math.floor(i/components)];
+        for(const id of list) bc[components*id+i%components]+=r/list.length;
+      }
+      next(bc,xc);
+      for(let i=0;i<g.size;i++) if(diag[i]){
+        const list=g.transfer[Math.floor(i/components)];
+        for(const id of list) x[i]+=xc[components*id+i%components]/list.length;
+      }
+      sweep(b,x,-1);
+    };
+  }
+  return setup(0,levelMatrix?levelMatrix(levels[0]):reference(levels[0],t));
+}
+
+// Solve K du = residual. The V-cycle stays fixed across secant updates.
+function pcg(apply,pre,b,tol,limit=250) {
+  const x=zeros(b.length),r=b.slice(),z=zeros(b.length),p=zeros(b.length),q=zeros(b.length);
+  let old=0;
+  const goal=dot(b,b)*tol**2;
+  if(!goal) return {x,it:0};
+  for(let it=1;it<=limit;it++){
+    pre(r,z);
+    const rz=dot(r,z), beta=it===1?0:rz/old;
+    for(let j=0;j<p.length;j++) p[j]=z[j]+beta*p[j];
+    apply(p,q);
+    const step=rz/dot(p,q);
+    if(!(step>0&&Number.isFinite(step))) break;
+    axpy(x,step,p);
+    axpy(r,-step,q);
+    if(dot(r,r)<=goal) return {x,it};
+    old=rz;
+  }
+  throw Error("Linear correction did not converge.");
+}
+
+"use strict";
+
+// Symmetric secant coefficients in xx, xy, xγ, yy, yγ, γγ order.
+function material(p,rx,ry) {
+  if(p.law==="steel") {
+    const E=p.steelE*1000, a=E/(1-p.nu**2);
+    return {E,D:[a,p.nu*a,0,a,0,E/(2*(1+p.nu))]};
+  }
+  const panel=Materials.panel({
+    concrete:{strength_mpa:p.fc,peak_strain:2*p.fc/(1000*p.E),tensile_strength_mpa:p.fct||null,
+      aggregate_mm:p.aggregate,bond_parameter_mm:p.bond},
+    steel_x:{ratio:rx,yield_mpa:p.fy},steel_y:{ratio:ry,yield_mpa:p.fy},
+    crack_spacing_x_mm:p.spacingX,crack_spacing_y_mm:p.spacingY
+  },p.law);
+  const E=panel.modulus;
+  return {E,panel,D:[E+200000*rx,0,0,E+200000*ry,0,E/2]};
+}
+
+// Balance normal and shear tractions on the four quarter-cell control
+// volumes. linear=true applies a frozen correction operator without
+// evaluating materials or changing history.
+function forces(g,p,u,out,linear=false) {
+  out.fill(0);
+  for(let k=0;k<g.cells.length;k++) {
+    const cell=g.cells[k],v=cell.v;
+    const a=2*v[0],b=2*v[1],c=2*v[2],d=2*v[3];
+    const dx=cell.dx,dy=cell.dy;
+    const ex=((u[b]-u[a])+(u[c]-u[d]))/(2*dx);
+    const ey=((u[d+1]-u[a+1])+(u[c+1]-u[b+1]))/(2*dy);
+    const gamma=((u[d]-u[a])+(u[c]-u[b]))/(2*dy)+((u[b+1]-u[a+1])+(u[c+1]-u[d+1]))/(2*dx);
+    let sx,sy,tau;
+    if(linear||!cell.mat.panel) {
+      const D=cell.D||cell.mat.D;
+      sx=D[0]*ex+D[1]*ey+D[2]*gamma;
+      sy=D[1]*ex+D[3]*ey+D[4]*gamma;
+      tau=D[2]*ex+D[4]*ey+D[5]*gamma;
+      if(!linear) cell.state={strain:[ex,ey,gamma],stress:[sx,sy,tau]};
+    } else {
+      const panel=cell.mat.panel, s=panel.evaluate([ex,ey,gamma],cell.history);
+      cell.state=s;
+      [sx,sy,tau]=s.stress;
+      const M=panel.secant(s);
+      // A small elastic floor conditions the correction only. Convergence
+      // always uses the original, uncapped material residual.
+      const floor=cell.mat.E*1e-5;
+      cell.D=[M[0][0]+floor,M[0][1],M[0][2],M[1][1]+floor,M[1][2],M[2][2]+floor];
+    }
+    const t=cell.mat.thickness??p.width;
+    const fx=sx*dy*t/2,fy=sy*dx*t/2;
+    const tx=tau*dx*t/2,ty=tau*dy*t/2;
+    const qx=cell.penalty*((u[a]-u[b])+(u[c]-u[d]));
+    const qy=cell.penalty*((u[a+1]-u[b+1])+(u[c+1]-u[d+1]));
+    out[a]+=-fx-tx+qx; out[a+1]+=-fy-ty+qy;
+    out[b]+= fx-tx-qx; out[b+1]+=-fy+ty-qy;
+    out[c]+= fx+tx+qx; out[c+1]+= fy+ty+qy;
+    out[d]+=-fx+tx-qx; out[d+1]+= fy-ty-qy;
+  }
+  if(linear) for(let i=0;i<g.size;i++) if(g.locked[i]) out[i]=0;
+}
+
+function fields(g,p,u) {
+  const values=g.cells.map(c=>{
+    const s=c.state, [sx,sy,tau]=s.stress;
+    const vm=Math.sqrt(sx*sx+sy*sy-sx*sy+3*tau*tau);
+    const ratio=c.mat.panel?Math.max(c.rx?Math.abs(s.sx):0,c.ry?Math.abs(s.sy):0)/(c.mat.yield??p.fy):vm/(c.mat.yield??p.steelYield);
+    const ux=c.v.reduce((sum,i)=>sum+u[2*i],0)/4;
+    const uy=c.v.reduce((sum,i)=>sum+u[2*i+1],0)/4;
+    return {sx,sy,tau,vm,ratio,ux,uy,ex:s.strain[0],ey:s.strain[1],gamma:s.strain[2],
+      width:s.width,angle:s.angle,barX:c.rx?s.sx:null,barY:c.ry?s.sy:null,
+      compression:c.mat.panel?Math.max(0,-s.f2):undefined,
+      peakStrain:c.mat.panel?Math.max(0,-s.e2)/c.mat.panel.peak:undefined};
+  });
+  return values;
+}
+
+function equilibrate(p,levels,progress) {
+  const g=levels[0];
+  const pre=cycle(levels,p.width),apply=(v,q)=>forces(g,p,v,q,true);
+  const {nodes,size}=g,force=zeros(size),r=zeros(size);
+  let committed=zeros(size),cycles=0;
+  const steps=[];
+  function attempt(factor) {
+    const u=committed.slice(),trace=[];
+    for(let i=0;i<nodes.length;i++){
+      force[2*i]=(nodes[i].lateral||0)*factor;
+      force[2*i+1]=(nodes[i].gravity||0)+(nodes[i].vertical||0)*factor;
+    }
+    let scale=0;
+    for(let j=0;j<size;j++) if(!g.locked[j]) scale+=force[j]*force[j];
+    const norm=Math.max(1,Math.sqrt(scale));
+    const start=cycles;
+    for(let iter=0;iter<=80;iter++){
+      forces(g,p,u,r);
+      let baseX=0,baseY=0,moment=0;
+      for(let i=0;i<nodes.length;i++) {
+        const node=nodes[i];
+        const x=2*i,y=x+1;
+        if(g.locked[x]) baseX+=r[x]-force[x];
+        if(g.locked[y]) baseY+=r[y]-force[y];
+        moment+=node.x*(g.locked[y]?r[y]:force[y])-node.y*(g.locked[x]?r[x]:force[x]);
+        r[x]=g.locked[x]?0:force[x]-r[x];
+        r[y]=g.locked[y]?0:force[y]-r[y];
+      }
+      const error=Math.sqrt(dot(r,r))/norm;
+      trace.push(error);
+      if(error<2e-7) {
+        const reactions=[];
+        if(p.recordReactions){
+          forces(g,p,u,r);
+          for(let i=0;i<size;i+=2) if(g.locked[i]||g.locked[i+1])
+            reactions.push({node:i/2,x:g.locked[i]?(r[i]-force[i])/1000:0,y:g.locked[i+1]?(r[i+1]-force[i+1])/1000:0});
+        }
+        const step={factor,reactions,baseX:baseX/1000,baseY:baseY/1000,
+          momentError:moment/1e6,error,trace,cycles:cycles-start,u,values:fields(g,p,u)};
+        for(const cell of g.cells) if(cell.mat.panel) cell.history=cell.state.plastic;
+        committed=u;
+        steps.push(step);
+        progress({factor,error,cycles});
+        return true;
+      }
+      if(!Number.isFinite(error)||error>1e5||iter===80) return false;
+      const delta=pcg(apply,pre,r,p.law==="steel"?1e-9:0.002);
+      cycles+=delta.it;
+      axpy(u,1,delta.x);
+    }
+  }
+  if(!attempt(0)) throw Error("Initial equilibrium failed. Check loads and material properties.");
+  let reason="";
+  function advance(target,depth=0) {
+    if((steps.length+1)*g.cells.length>600000) {
+      reason="Stopped at the history storage limit. Reduce grid resolution or steps.";
+      return false;
+    }
+    try {
+      if(attempt(target)) return true;
+    } catch(e) {
+      if(e.message!=="Linear correction did not converge.") throw e;
+    }
+    if(depth===4) {reason="Did not converge at "+(100*target).toFixed(2)+"% load.";return false}
+    return advance((target+steps.at(-1).factor)/2,depth+1)&&advance(target,depth+1);
+  }
+  if(nodes.some(v=>v.lateral||v.vertical)) for(let i=1;i<=p.steps;i++) if(!advance(i/p.steps)) break;
+  const cells=g.cells.map(({v,kind,line,floor,rx,ry,region})=>({v,kind,line,floor,rx,ry,region}));
+  return {p,steps,nodes,cells,cycles,reason,grids:levels.map(l=>l.nodes.length)};
+}
+
+"use strict";
+
+// Distances are in mm. Tile index increases rightwards, then upwards.
+// A tile stores 0 for void or a one-based index into materials.
+function example(name="wall"){
+  const rc={law:"mcft1987",thickness:220,E:32,fc:32,fct:2.6,fy:500,
+    rhoX:0.8,rhoY:1.2,spacingX:150,spacingY:150,aggregate:19,bond:100};
+  const steel={law:"steel",thickness:25,steelE:200,nu:0.3,steelYield:355};
+  const materials=[rc,steel,{...rc,rhoX:2,rhoY:2}];
+  const p={format:"multigrid-domain-1",nx:20,ny:14,pitch:200,depth:2,steps:4,
+    materials,supports:[],loads:[]};
+  const support=(a,b,axis="xy")=>p.supports.push({a,b,axis});
+  const load=(a,b,fx,fy)=>p.loads.push({a,b,fx,fy});
+  let fill;
+  if(name==="wall"){
+    fill=(x,y)=>x>=6&&x<13&&y>=3&&y<10?0:x<2||x>=18?3:1;
+    support([0,0],[20,0]);load([0,14],[20,14],350,-500);
+  }else if(name==="bracket"){
+    Object.assign(p,{pitch:40,steps:1,depth:4});
+    fill=(x,y)=>x<4||y>=10||x<=y-1?2:0;
+    support([0,0],[0,14]);load([17,14],[20,14],0,-28);
+  }else if(name==="plate"){
+    Object.assign(p,{pitch:25,steps:1,depth:4,nx:24,ny:12});
+    fill=(x,y)=>Math.hypot(x-11.5,y-5.5)<2.8?0:2;
+    support([0,0],[0,12],"x");support([0,6],[0,6],"y");
+    load([24,0],[24,12],480,0);
+  }else if(name==="beam"){
+    Object.assign(p,{nx:24,ny:8,pitch:200});
+    materials[1].thickness=200;
+    fill=(x,y)=>y===7&&x>=10&&x<14?2:y<2?3:1;
+    support([1,0],[3,0]);support([21,0],[23,0],"y");
+    load([10,8],[14,8],0,-480);
+  }else if(name==="blank") fill=()=>0;
+  else throw Error("Unknown example.");
+  p.tiles=Array.from({length:p.nx*p.ny},(_,i)=>fill(i%p.nx,Math.floor(i/p.nx)));
+  return p;
+}
+
+function checkDomain(p) {
+  const check=(ok,msg)=>{if(!ok) throw Error(msg)};
+  const int=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  check(p?.format==="multigrid-domain-1","Open a Multigrid domain JSON. Use the frame app for frame files.");
+  check(int(p.nx,1,64)&&int(p.ny,1,64)&&Number.isFinite(p.pitch)&&p.pitch>=.1&&p.pitch<=100000,
+    "Use 1–64 tiles per axis and a tile size of 0.1 to 100,000 mm.");
+  check([2,4,8,16].includes(p.depth)&&int(p.steps,1,60),"Choose a refinement of 2, 4, 8 or 16 and 1–60 steps.");
+  check(Array.isArray(p.materials)&&int(p.materials.length,1,9),"Define 1–9 materials.");
+  for(const m of p.materials){
+    const steel=m.law==="steel";
+    check(steel||["mcft1987","mcft2014"].includes(m.law),"Unsupported material.");
+    for(const key of ["thickness",...(steel?["steelE","nu","steelYield"]:
+        ["E","fc","fct","fy","rhoX","rhoY","spacingX","spacingY","aggregate","bond"])]){
+      const v=m[key],zero=["nu","fct","rhoX","rhoY","aggregate"].includes(key);
+      check(Number.isFinite(v)&&(zero?v>=0:v>0)&&v<=1e6,"Invalid material property "+key+".");
+    }
+    check(steel?m.nu<.5:Math.max(m.rhoX,m.rhoY)<100,"Check Poisson ratio or reinforcement percentages.");
+  }
+  check(Array.isArray(p.tiles)&&p.tiles.length===p.nx*p.ny&&p.tiles.every(m=>int(m,0,p.materials.length)),
+    "Invalid tile array.");
+  for(const list of [p.supports,p.loads]){
+    check(Array.isArray(list)&&list.length<=500,"Invalid supports or forces.");
+    for(const item of list){
+      for(const v of [item.a,item.b])
+        check(Array.isArray(v)&&v.length===2&&int(v[0],0,p.nx)&&int(v[1],0,p.ny),"A condition is outside the grid.");
+      check(item.a[0]===item.b[0]||item.a[1]===item.b[1],"Use a horizontal or vertical segment.");
+      if(list===p.supports) check(["x","y","xy"].includes(item.axis),"Unknown restraint.");
+      else check([item.fx,item.fy].every(v=>Number.isFinite(v)&&Math.abs(v)<=1e7),"Enter finite forces in kN.");
+    }
+  }
+  return p;
+}
+
+function domainGrids(p) {
+  checkDomain(p);
+  const {nx,tiles,pitch,depth}=p;
+  const count=tiles.filter(Boolean).length;
+  if(!count) throw Error("Draw a connected solid before solving.");
+  if(count*depth**2>50000||count*depth**2*(p.steps+1)>600000)
+    throw Error("Reduce refinement or steps. Limit 50,000 cells and 600,000 stored cell states.");
+  // Reject disconnected bodies including lone corner contacts.
+  const seen=new Set([tiles.findIndex(Boolean)]);
+  for(const i of seen) for(const j of [i-nx,i+nx,i%nx?i-1:-1,i%nx<nx-1?i+1:-1])
+    if(tiles[j]) seen.add(j);
+  if(seen.size!==count) throw Error("Join all regions along edges. Detached tiles and corner-only links are unsupported.");
+  const mats=p.materials.map(m=>{
+    const steel=m.law==="steel",rx=steel?0:m.rhoX/100,ry=steel?0:m.rhoY/100;
+    const mat={...material(m,rx,ry),yield:steel?m.steelYield:m.fy,thickness:m.thickness};
+    return {mat,rx,ry};
+  });
+  const blocks=[];
+  tiles.forEach((region,i)=>{
+    if(region) blocks.push({region,x:i%nx*pitch,y:Math.floor(i/nx)*pitch,w:pitch,h:pitch,
+      nx:1,ny:1,...mats[region-1]});
+  });
+  const levels=[];
+  for(let n=1;n<=depth;n*=2){
+    const g=grid(p,{blocks,spacing:pitch/n},n,levels[0]);
+    const ids=new Map(g.nodes.map(({x,y},i)=>[[Math.round(n*x/pitch),Math.round(n*y/pitch)].join(),i]));
+    function segment({a,b},fn){
+      const dx=b[0]-a[0],dy=b[1]-a[1],N=n*(Math.abs(dx)+Math.abs(dy));
+      for(let k=0;k<=N;k++){
+        const id=ids.get([n*a[0]+Math.sign(dx)*k,n*a[1]+Math.sign(dy)*k].join());
+        if(id===undefined) throw Error("A load or support crosses empty space. Move it onto the solid.");
+        fn(id,N===0?1:(k===0||k===N ? .5 : 1)/N);
+      }
+    }
+    const xRows=new Set(),yCols=new Set();
+    for(const s of p.supports) segment(s,i=>{
+      if(s.axis.includes("x")){g.locked[2*i]=1;xRows.add(g.nodes[i].y)}
+      if(s.axis.includes("y")){g.locked[2*i+1]=1;yCols.add(g.nodes[i].x)}
+    });
+    if(!xRows.size||!yCols.size||xRows.size+yCols.size<3)
+      throw Error("Restrain X, Y and rotation. Try a fixed edge or a pin and a separated roller.");
+    if(n===depth){
+      for(const load of p.loads) segment(load,(i,w)=>{
+        const v=g.nodes[i];
+        v.lateral=(v.lateral||0)+1000*load.fx*w;
+        v.vertical=(v.vertical||0)+1000*load.fy*w;
+      });
+      if(!g.nodes.some((v,i)=>(v.lateral&&!g.locked[2*i])||(v.vertical&&!g.locked[2*i+1])))
+        throw Error("Apply a nonzero force to a free direction.");
+      g.nodes.forEach((v,i)=>{v.lockX=!!g.locked[2*i];v.lockY=!!g.locked[2*i+1]});
+    }
+    levels.unshift(g);
+  }
+  return levels;
+}
+
+function solveDomain(project,progress=()=>{}){
+  const levels=domainGrids(project);
+  const law=levels[0].cells.some(c=>c.mat.panel)?"rc":"steel";
+  const result=equilibrate({recordReactions:true,law,steps:project.steps},levels,progress);
+  result.p=project;
+  for(const step of result.steps){
+    let max=0;
+    for(let j=0;j<step.u.length;j+=2) max=Math.max(max,Math.hypot(step.u[j],step.u[j+1]));
+    step.maxU=max;
+  }
+  return result;
+}
+</script>
+<script>"use strict";
+const $=id=>document.getElementById(id);
+const engine=$("engine").textContent;
+const {example,checkDomain}=Function(engine+"\nreturn {example,checkDomain}")();
+const swatches=["#4779bf","#637181","#199f8f","#925fcb","#c78d24","#d25b62","#56a542","#826552","#337f9e"];
+const fmt=(x,n=3)=>Number(x.toFixed(n)).toLocaleString("en-US",{maximumFractionDigits:n});
+const name=m=>m.law==="steel"?"Steel":"RC "+m.law.slice(-4);
+const number=k=>$(k).valueAsNumber;
+const tbl=items=>"<dl>"+items.map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("")+"</dl>";
+let p=example(),result,stage=0,tool="inspect",region=1,worker,selected=-1,drag,projection;
+const undo=[];
+function alertText(t=""){$("alert").textContent=t;$("alert").hidden=!t}
+function status(t,ok=false){$("state").textContent=t;$("state").className=ok?"ok":""}
+function cancel(){
+  worker?.terminate();worker=null;$("run").textContent="▶  Solve";
+}
+function edit(fn,full=false){
+  const next=structuredClone(p);
+  try{fn(next);checkDomain(next)}
+  catch(e){alertText(e.message);sync();draw();return}
+  undo.push(p);if(undo.length>60)undo.shift();
+  p=next;clear();
+  if(full) sync();else sidebar();
+  render();
+}
+function clear(){
+  cancel();result=null;stage=0;selected=-1;
+  status("Ready");alertText();$("export").disabled=true;
+  $("field").replaceChildren(new Option("Material regions","material"));
+}
+function replace(next){
+  region=1;
+  edit(q=>{for(const k of Object.keys(q))q[k]=structuredClone(next[k])},true);
+  choose("draw");
+}
+$("undo").onclick=()=>{
+  if(!undo.length)return;
+  p=undo.pop();clear();sync();choose("draw");
+};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){drag=null;choose("inspect")}
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&e.target.tagName!=="INPUT"){
+    e.preventDefault();$("undo").click();
+  }
+});
+$("preset").onchange=e=>{
+  if(e.target.value) replace(example(e.target.value));
+  e.target.value="";
+};
+$("resize").onclick=()=>edit(q=>{
+  const x=number("nx"),y=number("ny");
+  if(![x,y].every(n=>Number.isInteger(n)&&n>0&&n<=64))throw Error("Use 1–64 tiles per axis.");
+  q.tiles=Array.from({length:x*y},(_,i)=>i%x<p.nx&&Math.floor(i/x)<p.ny?p.tiles[i%x+Math.floor(i/x)*p.nx]:0);
+  Object.assign(q,{nx:x,ny:y,pitch:number("pitch")});
+},true);
+for(const k of ["depth","steps"]) $(k).onchange=()=>edit(q=>{q[k]=Number($(k).value)});
+function sync(){
+  region=Math.min(p.materials.length,region);
+  for(const k of ["nx","ny","pitch","depth","steps"]) $(k).value=p[k];
+  materialInputs();sidebar();
+}
+function sidebar(){
+  const count=p.tiles.filter(Boolean).length;
+  $("size").textContent=fmt(p.pitch*p.nx)+" × "+fmt(p.pitch*p.ny)+" mm";
+  $("undo").disabled=!undo.length;
+  $("title").textContent="Plane stress · "+fmt(count*p.depth**2)+" cells";
+  $("palette").replaceChildren();
+  p.materials.forEach((m,i)=>{
+    const b=document.createElement("button");
+    b.className=region===i+1?"active":"";
+    b.innerHTML='<i style="background:'+swatches[i]+'"></i>'+(i+1)+" · "+name(m)+"<small>"+fmt(m.thickness)+" mm</small>";
+    b.onclick=()=>{region=i+1;materialInputs();sidebar();choose("draw")};
+    $("palette").append(b);
+  });
+  $("conditions").replaceChildren();
+  for(const list of ["supports","loads"]) p[list].forEach((c,i)=>{
+    const load=list==="loads",row=document.createElement("div");
+    const label=load?"F = ("+fmt(c.fx)+", "+fmt(c.fy)+") kN":"Lock "+c.axis.toUpperCase();
+    row.className="condition"+(load?" load":"");
+    row.innerHTML="<i></i><div><strong>"+label+"</strong><small>("+c.a+")"+(c.a.join()===c.b.join()?"":" → ("+c.b+")")+"</small></div>";
+    const del=document.createElement("button");del.textContent="×";del.title="Remove "+label;
+    del.onclick=()=>edit(q=>q[list].splice(i,1));
+    row.append(del);$("conditions").append(row);
+  });
+}
+$("add").onclick=()=>{
+  if(p.materials.length>=9){alertText("Up to nine material regions are supported.");return}
+  edit(q=>q.materials.push({...q.materials[region-1]}));
+  region=p.materials.length;sync();$("props").open=true;choose("draw");
+};
+$("law").onchange=()=>edit(q=>{
+  const law=$("law").value,m=q.materials[region-1];
+  const values=example().materials[law==="steel"?1:0];
+  q.materials[region-1]={...values,...m,law};
+},true);
+function materialInputs(){
+  const m=p.materials[region-1];
+  $("law").value=m.law;$("matFields").replaceChildren();
+  const inputs=m.law==="steel"?{steelE:"E (GPa)",nu:"Poisson ratio",steelYield:"Yield (MPa)"}:
+    {E:"E input (GPa)",fc:"f′c (MPa)",fct:"Tension (MPa)",fy:"Bar yield (MPa)",rhoX:"ρx (%)",rhoY:"ρy (%)",
+      spacingX:"Crack X (mm)",spacingY:"Crack Y (mm)",aggregate:"Aggregate mm",bond:"Bond mm"};
+  for(const [k,label] of Object.entries({thickness:"Thickness mm",...inputs})){
+    const l=document.createElement("label");l.textContent=label;
+    const input=document.createElement("input");input.type="number";input.step="any";input.value=m[k];
+    input.onchange=()=>edit(q=>{q.materials[region-1][k]=input.valueAsNumber});
+    l.append(input);$("matFields").append(l);
+  }
+}
+
+function choose(key){
+  tool=key;
+  for(const b of document.querySelectorAll("[data-tool]")) b.classList.toggle("active",b.dataset.tool===tool);
+  $("axis").hidden=tool!=="support";$("force").hidden=tool!=="load";
+  $("hint").textContent=({inspect:"Click the solid to inspect a cell and its southwest node.",
+    draw:"Drag a rectangle to fill with material "+region+".",erase:"Drag across tiles to cut an opening.",
+    support:"Click a point or drag a line.",load:"Point or line total"})[key];
+  if(tool!=="inspect"){$("warp").checked=false;$("field").value="material"}
+  render();
+}
+for(const b of document.querySelectorAll("[data-tool]")) b.onclick=()=>choose(b.dataset.tool);
+const canvas=$("map");
+function position(e){
+  const {s,x,y}=projection;
+  const a=(e.offsetX-x)/s,b=(y-e.offsetY)/s;
+  const line=["load","support"].includes(tool),round=line?Math.round:Math.floor;
+  const v=[Math.min(p.nx-!line,Math.max(0,round(a))),Math.min(p.ny-!line,Math.max(0,round(b)))];
+  if(drag&&line){
+    const j=Math.abs(v[0]-drag.a[0])>Math.abs(v[1]-drag.a[1])?1:0;
+    v[j]=drag.a[j];
+  }
+  return {a,b,v};
+}
+canvas.onpointerdown=e=>{
+  if(e.button!==0||!projection)return;
+  const {a,b,v}=position(e);
+  if(tool==="inspect"){
+    if(!result){const id=p.tiles[Math.floor(b)*p.nx+Math.floor(a)];if(id&&a>=0&&a<p.nx){region=id;sync()}return}
+    const ctx=canvas.getContext("2d"),d=devicePixelRatio||1;
+    const j=projection.hits.findIndex(path=>ctx.isPointInPath(path,e.offsetX*d,e.offsetY*d));
+    if(j>=0){selected=j;render()}
+    return;
+  }
+  if(a<-.4||b<-.4||a>p.nx+.4||b>p.ny+.4)return;
+  canvas.setPointerCapture(e.pointerId);drag={a:v,b:v};draw();
+};
+canvas.onpointermove=e=>{
+  if(!projection)return;
+  const {a,b,v}=position(e);
+  $("coord").textContent=fmt(a*p.pitch,0)+", "+fmt(b*p.pitch,0)+" mm";
+  if(drag){drag.b=v;draw()}
+};
+canvas.onpointerleave=()=>$("coord").textContent="";
+canvas.onpointercancel=()=>{drag=null;draw()};
+canvas.onpointerup=e=>{
+  if(!drag)return;
+  const a=drag.a,b=position(e).v;drag=null;
+  edit(q=>{
+    if(tool==="load")q.loads.push({a,b,fx:number("fx"),fy:number("fy")});
+    else if(tool==="support")q.supports.push({a,b,axis:$("axis").value});
+    else for(let j=Math.min(a[1],b[1]);j<=Math.max(a[1],b[1]);j++)
+      for(let i=Math.min(a[0],b[0]);i<=Math.max(a[0],b[0]);i++)
+        q.tiles[j*q.nx+i]=tool==="erase"?0:region;
+  });
+  draw();
+};
+
+const fields={magnitude:["Displacement","mm"],ux:["Horizontal movement","mm"],uy:["Vertical movement","mm"],
+  sx:["Normal stress X","MPa"],sy:["Normal stress Y","MPa"],tau:["Shear stress","MPa"],
+  major:["Principal stress 1","MPa"],minor:["Principal stress 2","MPa"],vm:["Steel von Mises","MPa"],
+  width:["Crack width","mm"],compression:["Concrete compression","MPa"],ratio:["Steel / yield","%"],
+  peakStrain:["Compression strain / peak","%"]};
+function value(i){
+  const s=result.steps[stage].values[i],key=$("field").value;
+  if(key==="material")return result.cells[i].region;
+  if(key==="magnitude")return Math.hypot(s.ux,s.uy);
+  if(key==="vm"&&s.width!==undefined)return null;
+  if(key==="major"||key==="minor")return (s.sx+s.sy)/2+(key==="major"?1:-1)*Math.hypot((s.sx-s.sy)/2,s.tau);
+  return s[key]===undefined?null:s[key]*(fields[key][1]==="%"?100:1);
+}
+function solve(){
+  if(worker){cancel();status("Stopped");return}
+  clear();choose("inspect");status("Solving…");$("run").textContent="Stop";
+  const url=URL.createObjectURL(new Blob([engine,`
+onmessage=({data})=>{
+  try{
+    const start=performance.now(),r=solveDomain(data,progress=>postMessage({progress}));
+    postMessage({result:r,ms:performance.now()-start});
+  }catch(e){postMessage({error:e.message})}
+};`],{type:"text/javascript"}));
+  worker=new Worker(url);URL.revokeObjectURL(url);
+  const fail=msg=>{cancel();status("Check model");alertText(msg)};
+  worker.onerror=e=>fail(e.message||"Worker failed.");
+  worker.onmessage=({data})=>{
+    if(data.error){fail(data.error);return}
+    if(data.progress){status("Solved "+fmt(data.progress.factor*100,1)+"%");return}
+    cancel();result=data.result;result.ms=data.ms;
+    status(result.reason?"Partial path":"Converged",!result.reason);
+    $("export").disabled=false;
+    const laws=new Set(p.tiles.filter(Boolean).map(v=>p.materials[v-1].law));
+    const rc=[...laws].some(k=>k!=="steel");
+    for(const [key,[title,unit]] of Object.entries(fields)){
+      if(!rc&&["width","compression","peakStrain"].includes(key)||key==="vm"&&!laws.has("steel"))continue;
+      $("field").add(new Option(title+" ("+unit+")",key));
+    }
+    $("field").value=rc?"major":"vm";
+    stage=result.steps.length-1;render();
+  };
+  worker.postMessage(p);
+}
+$("run").onclick=solve;
+$("field").onchange=()=>{selected=-1;choose("inspect")};
+$("lines").onchange=()=>draw();
+$("warp").onchange=()=>choose("inspect");
+$("peak").onclick=()=>{selected=-1;render()};
+$("prev").onclick=()=>{stage--;render()};
+$("next").onclick=()=>{stage++;render()};
+$("slider").oninput=e=>{stage=+e.target.value;render()};
+
+function render(){
+  const s=result?.steps[stage];
+  $("warp").disabled=$("peak").disabled=$("slider").disabled=!result;
+  $("prev").disabled=!stage;$("next").disabled=!result||stage===result.steps.length-1;
+  $("slider").max=result?result.steps.length-1:0;$("slider").value=stage;
+  $("factor").textContent=s?"Applied load · "+fmt(100*s.factor,1)+"%":"Load path";
+  $("counter").textContent=s?"Step "+stage+" / "+(result.steps.length-1):"Unsolved";
+  $("chart").innerHTML="";
+  if(!s){
+    $("response").innerHTML="<small>Solve the model to see displacement and stress contours.</small>";
+    $("balance").innerHTML=tbl([["Refinement",p.depth+" × "+p.depth],["Material tiles",p.tiles.filter(Boolean).length]]);
+    $("probe").innerHTML="<small>Selected material "+region+" · "+name(p.materials[region-1])+"</small>";
+    draw();return;
+  }
+  const {steps,grids}=result;
+  const warnings=[result.reason];
+  if(s.values.some(v=>v.ratio>=1-1e-10))warnings.push("Steel reached yield. Plate response stays elastic.");
+  if(s.values.some(v=>v.peakStrain>=1))warnings.push("Concrete reached peak compression strain.");
+  alertText(warnings.filter(Boolean).join(" "));
+  const max=k=>s.values.reduce((v,d)=>Math.max(v,d[k]||0),0);
+  const items=[["Peak steel / yield",fmt(100*max("ratio"),1)+"%"]];
+  if(s.values.some(v=>v.width!=null))items.push(["Max crack width",fmt(max("width"),5)+" mm"]);
+  $("response").innerHTML="<b>"+fmt(s.maxU,4)+" mm</b><small>Max nodal displacement</small>"+tbl(items);
+  $("balance").innerHTML=tbl([["Reaction X",fmt(s.baseX)+" kN"],["Reaction Y",fmt(s.baseY)+" kN"],
+    ["Moment error",s.momentError.toExponential(1)+" kN·m"],["Relative residual",s.error.toExponential(2)],
+    ["V-cycles at step",s.cycles],["Grid levels",grids.length],["Nodes",fmt(grids[0])],["Path time",fmt(result.ms,0)+" ms"]]);
+  const hi=steps.reduce((a,v)=>Math.max(a,v.maxU),1e-10),x=i=>30+155*steps[i].maxU/hi,y=i=>94-74*steps[i].factor;
+  $("chart").innerHTML='<svg viewBox="0 0 204 124"><text x="2" y="11">Load %</text><text x="2" y="25">100</text><text x="15" y="98">0</text><path d="M30 20H185M30 57H185M30 94H185" stroke="#dde4ea"/><polyline fill="none" stroke="#1654c4" stroke-width="2" points="'+steps.map((_,i)=>x(i)+","+y(i)).join(" ")+'"/>'+
+    steps.map((_,i)=>'<circle style="cursor:pointer" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(i)+'" r="'+(i===stage?5:3)+'" fill="'+(i===stage?"#df6828":"#1654c4")+'"/>').join("")+
+    '<text x="26" y="111">0</text><text x="102" y="111" text-anchor="middle">mm</text><text x="198" y="111" text-anchor="end">'+fmt(hi,4)+'</text></svg>';
+  draw();
+}
+$("chart").onclick=e=>{if(e.target.dataset.i){stage=+e.target.dataset.i;render()}};
+function probe(id){
+  const c=result.cells[id],s=result.steps[stage],d=s.values[id],a=result.nodes[c.v[0]],b=result.nodes[c.v[2]];
+  const j=c.v[0],rows=[["Centre (mm)",fmt((a.x+b.x)/2,1)+", "+fmt((a.y+b.y)/2,1)],
+    ["Ux / Uy (mm)",fmt(d.ux,4)+" / "+fmt(d.uy,4)],["σx / σy (MPa)",fmt(d.sx)+" / "+fmt(d.sy)],["Shear",fmt(d.tau)+" MPa"],
+    ["εx / εy (µε)",fmt(d.ex*1e6,1)+" / "+fmt(d.ey*1e6,1)],["γxy",fmt(d.gamma*1e6,1)+" µε"]];
+  if(d.width==null)rows.push(["von Mises",fmt(d.vm)+" MPa"]);
+  else rows.push(["Crack width",fmt(d.width,5)+" mm"],["Bars (MPa)",[d.barX,d.barY].map(v=>v==null?"–":fmt(v,1)).join(" / ")]);
+  if($("field").value!=="material")rows.unshift(["Field value",value(id)==null?"—":fmt(value(id),5)+" "+fields[$("field").value][1]]);
+  $("probe").innerHTML="<strong>#"+(id+1)+" · "+name(p.materials[c.region-1])+"</strong>"+tbl(rows)+
+    "<small>SW node "+(j+1)+" · ("+fmt(s.u[2*j],4)+", "+fmt(s.u[2*j+1],4)+") mm</small>";
+}
+
+function ramp(t,colors){
+  const z=Math.max(0,Math.min(1,t))*(colors.length-1),i=Math.min(colors.length-2,Math.floor(z));
+  return "rgb("+colors[i].map((x,j)=>Math.round(x+(colors[i+1][j]-x)*(z-i))).join(",")+")";
+}
+function draw(){
+  const ctx=canvas.getContext("2d"),w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
+  if(w<100||h<100)return;
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  const step=result?.steps[stage],key=$("field").value,material=key==="material";
+  const s=Math.min((w-100)/p.nx,(h-108)/p.ny),x=(w-s*p.nx)/2,y=(h+s*p.ny)/2;
+  const X=i=>x+i*s,Y=j=>y-j*s,hits=[];
+  projection={s,x,y,hits};
+  const warp=step?.maxU&&$("warp").checked?Math.min(1000,.055*p.pitch*Math.min(p.nx,p.ny)/step.maxU):0;
+  const line=(a,b,c,d,stroke,width=1)=>{
+    ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(c,d);ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
+  };
+  const text=(v,a,b,col="#526b84")=>{ctx.fillStyle=col;ctx.fillText(v,a,b)};
+  ctx.font="12px Segoe UI";ctx.textAlign="center";
+  if(material||tool!=="inspect"){
+    for(let i=0;i<=p.nx;i++)line(X(i),y,X(i),Y(p.ny),"#cfd9e6");
+    for(let j=0;j<=p.ny;j++)line(x,Y(j),X(p.nx),Y(j),"#cfd9e6");
+  }
+  let peak=0,max=0,lo=0;
+  if(step){
+    for(let i=0;i<result.cells.length;i++){
+      const v=value(i);
+      if(Math.abs(v)>max){max=Math.abs(v);peak=i}
+      if(v<0)lo=-1;
+    }
+    lo*=max;
+  }
+  const palette=lo<0?[[25,53,137],[36,130,198],[121,202,228],[238,242,235],[255,199,117],[231,92,43],[147,21,47]]:
+    [[33,50,129],[26,106,189],[26,168,179],[120,207,143],[250,226,100],[244,145,52],[186,40,41]];
+  if(!step){
+    p.tiles.forEach((id,i)=>{
+      if(!id)return;
+      ctx.fillStyle=swatches[id-1];ctx.fillRect(X(i%p.nx)+.5,Y(1+Math.floor(i/p.nx))+.5,s-1,s-1);
+    });
+  }else{
+    const points=result.nodes.map((v,i)=>[X((v.x+warp*step.u[2*i])/p.pitch),Y((v.y+warp*step.u[2*i+1])/p.pitch)]);
+    const pick=selected>=0?selected:peak;
+    result.cells.forEach((c,i)=>{
+      const path=new Path2D();c.v.forEach(id=>path.lineTo(...points[id]));path.closePath();hits.push(path);
+      const v=value(i);
+      ctx.fillStyle=material?swatches[c.region-1]:v==null?"#d5dce4":ramp(max?(v-lo)/(max-lo):0,palette);
+      ctx.fill(path);ctx.strokeStyle=$("lines").checked?"#172f4b4a":ctx.fillStyle;ctx.lineWidth=.65;ctx.stroke(path);
+      if(key==="width"&&v>0){
+        const [a,b]=points[c.v[0]],[u,vv]=points[c.v[2]],angle=step.values[i].angle;
+        const r=.45*s/p.depth,dx=r*Math.sin(angle),dy=r*Math.cos(angle);
+        line((a+u)/2-dx,(b+vv)/2-dy,(a+u)/2+dx,(b+vv)/2+dy,"#fff",1.3);
+      }
+    });
+    if(tool==="inspect"){
+      ctx.lineWidth=3;ctx.strokeStyle="#fff";ctx.stroke(hits[pick]);
+      ctx.lineWidth=1.6;ctx.strokeStyle="#13233c";ctx.stroke(hits[pick]);probe(pick);
+    }
+  }
+  if(material){
+    $("scale").innerHTML=p.materials.map((m,i)=>'<span class="key"><i style="background:'+swatches[i]+'"></i>'+(i+1)+" · "+name(m)+"</span>").join("");
+    if(!warp) {
+      for(let i=0;i<=p.nx;i++)line(X(i),y,X(i),Y(p.ny),"#ebf3fb70");
+      for(let j=0;j<=p.ny;j++)line(x,Y(j),X(p.nx),Y(j),"#ebf3fb70");
+    }
+  }else{
+    const stops=max?palette:[palette[0],palette[0]];
+    $("scale").innerHTML='<div class="bar" style="background:linear-gradient(90deg,'+stops.map(v=>"rgb("+v+")").join(",")+')"></div><div class="row"><span>'+fmt(lo,4)+'</span><span>'+fields[key][1]+(step.values.some((_,i)=>value(i)==null)?" · grey = N/A":"")+'</span><span>'+fmt(max,4)+'</span></div>';
+  }
+  const dim="#8da0b4";
+  line(x,y+23,X(p.nx),y+23,dim);
+  for(const i of [0,p.nx])line(X(i),y+19,X(i),y+27,dim);
+  text(fmt(p.nx*p.pitch)+" mm",w/2,y+38);
+  ctx.save();ctx.translate(x-20,h/2);ctx.rotate(-Math.PI/2);
+  text(fmt(p.ny*p.pitch)+" mm",0,0);ctx.restore();
+  if(warp)text("Deformation ×"+fmt(warp,1),w/2,14);
+  for(const {a,b,axis} of p.supports){
+    const color="#006651",dx=b[0]-a[0],dy=b[1]-a[1],len=Math.abs(dx)+Math.abs(dy);
+    line(X(a[0]),Y(a[1]),X(b[0]),Y(b[1]),color,3);
+    const n=Math.min(len,14);
+    for(let i=0;i<=n;i++){
+      const cx=X(a[0]+dx*i/(n||1)),cy=Y(a[1]+dy*i/(n||1));
+      ctx.fillStyle=color;ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fill();
+      if(axis.includes("y"))line(cx,cy,cx,cy+8,color,2);
+      if(axis.includes("x"))line(cx,cy,cx-8,cy,color,2);
+    }
+  }
+  for(const {a,b,fx,fy} of p.loads){
+    const mag=Math.hypot(fx,fy)||1,ux=fx/mag,uy=-fy/mag;
+    const n=Math.min(10,Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])),color="#dd5718";
+    for(let i=0;i<=n;i++){
+      const cx=X(a[0]+(b[0]-a[0])*i/(n||1)),cy=Y(a[1]+(b[1]-a[1])*i/(n||1));
+      line(cx-ux*26,cy-uy*26,cx,cy,color,2);
+      for(const sign of [-1,1])line(cx-ux*7+sign*uy*3.5,cy-uy*7-sign*ux*3.5,cx,cy,color,2);
+    }
+    line(X(a[0])-ux*26,Y(a[1])-uy*26,X(b[0])-ux*26,Y(b[1])-uy*26,color);
+  }
+  if(drag){
+    const [i,j]=drag.a,[a,b]=drag.b;
+    if(tool==="load"||tool==="support"){
+      line(X(i),Y(j),X(a),Y(b),"#164fc9",4);ctx.fillStyle="#164fc9";ctx.fillRect(X(a)-4,Y(b)-4,8,8);
+    }else{
+      ctx.fillStyle=tool==="erase"?"#ea633377":"#2158d477";
+      ctx.fillRect(X(Math.min(i,a)),Y(Math.max(j,b)+1),(Math.abs(i-a)+1)*s,(Math.abs(j-b)+1)*s);
+    }
+  }
+}
+
+function download(name,data){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));
+  a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{const q=checkDomain(JSON.parse(await file.text()));replace(q);choose("inspect")}
+  catch(e){alertText(e.message)}
+  e.target.value="";
+};
+$("save").onclick=()=>download("domain.json",JSON.stringify(p,null,2));
+$("export").onclick=()=>{
+  const s=result.steps[stage],rows=["stage,factor,max_u_mm,reaction_x_kN,reaction_y_kN,moment_error_kNm,residual,cycles"];
+  result.steps.forEach((v,i)=>rows.push([i,v.factor,v.maxU,v.baseX,v.baseY,v.momentError,v.error,v.cycles].join(",")));
+  rows.push("","stage,cell,material,x_mm,y_mm,ux_mm,uy_mm,sx_MPa,sy_MPa,tau_MPa,ex,ey,gamma,bar_x_MPa,bar_y_MPa,crack_mm,steel_ratio,vm_steel_MPa,concrete_compression_MPa,compression_strain_ratio");
+  result.cells.forEach(({region,v},i)=>{
+    const d=s.values[i],a=result.nodes[v[0]],b=result.nodes[v[2]];
+    rows.push([stage,i+1,region,(a.x+b.x)/2,(a.y+b.y)/2,d.ux,d.uy,d.sx,d.sy,d.tau,d.ex,d.ey,d.gamma,d.barX,d.barY,d.width,d.ratio,d.width==null?d.vm:null,d.compression,d.peakStrain].join(","));
+  });
+  const reactions=new Map(s.reactions.map(v=>[v.node,v]));
+  rows.push("","stage,node,x_mm,y_mm,ux_mm,uy_mm,fx_kN,fy_kN,locked_x,locked_y,rx_kN,ry_kN");
+  result.nodes.forEach((v,i)=>{
+    const r=reactions.get(i);
+    rows.push([stage,i+1,v.x,v.y,s.u[2*i],s.u[2*i+1],(v.lateral||0)*s.factor/1000,(v.vertical||0)*s.factor/1000,+v.lockX,+v.lockY,r?.x,r?.y].join(","));
+  });
+  download("domain-step-"+stage+".csv",rows.join("\r\n"));
+};
+$("help").onclick=()=>$("method").showModal();
+$("license").onclick=()=>download("MembCheck-license.txt","MembCheck\nCopyright (c) 2026 bartutuncay\nSPDX-License-Identifier: MPL-2.0\n\nThis Source Code Form is subject to the terms of the Mozilla Public\nLicense, v. 2.0. If a copy of the MPL was not distributed with this\nfile, You can obtain one at https://mozilla.org/MPL/2.0/.\n\nThis notice applies to the original MembCheck source, documentation and\nbuild scripts in this distribution. See LICENSE for the full terms.\nThe change applies from version 0.4.0. Previously distributed MIT\nversions retain their original terms.\n\nSource repository: https://github.com/bartutuncay/MembCheck\nThe standalone browser page includes the corresponding browser source\nand build script in its Download source link. Python zip applications\ncontain the Python source and UI files and can be opened as ZIP files.\n\nMembrane-2000 by Evan Bentz inspired the panel analysis workflow.\nMembCheck is an independent project. No license is granted here for\nMembrane-2000, third-party publications or imported measurement and\nbenchmark series. See METHODS.md for references and limitations.\n\nMozilla Public License Version 2.0\n==================================\n\n1. Definitions\n--------------\n\n1.1. \"Contributor\"\n    means each individual or legal entity that creates, contributes to\n    the creation of, or owns Covered Software.\n\n1.2. \"Contributor Version\"\n    means the combination of the Contributions of others (if any) used\n    by a Contributor and that particular Contributor's Contribution.\n\n1.3. \"Contribution\"\n    means Covered Software of a particular Contributor.\n\n1.4. \"Covered Software\"\n    means Source Code Form to which the initial Contributor has attached\n    the notice in Exhibit A, the Executable Form of such Source Code\n    Form, and Modifications of such Source Code Form, in each case\n    including portions thereof.\n\n1.5. \"Incompatible With Secondary Licenses\"\n    means\n\n    (a) that the initial Contributor has attached the notice described\n        in Exhibit B to the Covered Software; or\n\n    (b) that the Covered Software was made available under the terms of\n        version 1.1 or earlier of the License, but not also under the\n        terms of a Secondary License.\n\n1.6. \"Executable Form\"\n    means any form of the work other than Source Code Form.\n\n1.7. \"Larger Work\"\n    means a work that combines Covered Software with other material, in\n    a separate file or files, that is not Covered Software.\n\n1.8. \"License\"\n    means this document.\n\n1.9. \"Licensable\"\n    means having the right to grant, to the maximum extent possible,\n    whether at the time of the initial grant or subsequently, any and\n    all of the rights conveyed by this License.\n\n1.10. \"Modifications\"\n    means any of the following:\n\n    (a) any file in Source Code Form that results from an addition to,\n        deletion from, or modification of the contents of Covered\n        Software; or\n\n    (b) any new file in Source Code Form that contains any Covered\n        Software.\n\n1.11. \"Patent Claims\" of a Contributor\n    means any patent claim(s), including without limitation, method,\n    process, and apparatus claims, in any patent Licensable by such\n    Contributor that would be infringed, but for the grant of the\n    License, by the making, using, selling, offering for sale, having\n    made, import, or transfer of either its Contributions or its\n    Contributor Version.\n\n1.12. \"Secondary License\"\n    means either the GNU General Public License, Version 2.0, the GNU\n    Lesser General Public License, Version 2.1, the GNU Affero General\n    Public License, Version 3.0, or any later versions of those\n    licenses.\n\n1.13. \"Source Code Form\"\n    means the form of the work preferred for making modifications.\n\n1.14. \"You\" (or \"Your\")\n    means an individual or a legal entity exercising rights under this\n    License. For legal entities, \"You\" includes any entity that\n    controls, is controlled by, or is under common control with You. For\n    purposes of this definition, \"control\" means (a) the power, direct\n    or indirect, to cause the direction or management of such entity,\n    whether by contract or otherwise, or (b) ownership of more than\n    fifty percent (50%) of the outstanding shares or beneficial\n    ownership of such entity.\n\n2. License Grants and Conditions\n--------------------------------\n\n2.1. Grants\n\nEach Contributor hereby grants You a world-wide, royalty-free,\nnon-exclusive license:\n\n(a) under intellectual property rights (other than patent or trademark)\n    Licensable by such Contributor to use, reproduce, make available,\n    modify, display, perform, distribute, and otherwise exploit its\n    Contributions, either on an unmodified basis, with Modifications, or\n    as part of a Larger Work; and\n\n(b) under Patent Claims of such Contributor to make, use, sell, offer\n    for sale, have made, import, and otherwise transfer either its\n    Contributions or its Contributor Version.\n\n2.2. Effective Date\n\nThe licenses granted in Section 2.1 with respect to any Contribution\nbecome effective for each Contribution on the date the Contributor first\ndistributes such Contribution.\n\n2.3. Limitations on Grant Scope\n\nThe licenses granted in this Section 2 are the only rights granted under\nthis License. No additional rights or licenses will be implied from the\ndistribution or licensing of Covered Software under this License.\nNotwithstanding Section 2.1(b) above, no patent license is granted by a\nContributor:\n\n(a) for any code that a Contributor has removed from Covered Software;\n    or\n\n(b) for infringements caused by: (i) Your and any other third party's\n    modifications of Covered Software, or (ii) the combination of its\n    Contributions with other software (except as part of its Contributor\n    Version); or\n\n(c) under Patent Claims infringed by Covered Software in the absence of\n    its Contributions.\n\nThis License does not grant any rights in the trademarks, service marks,\nor logos of any Contributor (except as may be necessary to comply with\nthe notice requirements in Section 3.4).\n\n2.4. Subsequent Licenses\n\nNo Contributor makes additional grants as a result of Your choice to\ndistribute the Covered Software under a subsequent version of this\nLicense (see Section 10.2) or under the terms of a Secondary License (if\npermitted under the terms of Section 3.3).\n\n2.5. Representation\n\nEach Contributor represents that the Contributor believes its\nContributions are its original creation(s) or it has sufficient rights\nto grant the rights to its Contributions conveyed by this License.\n\n2.6. Fair Use\n\nThis License is not intended to limit any rights You have under\napplicable copyright doctrines of fair use, fair dealing, or other\nequivalents.\n\n2.7. Conditions\n\nSections 3.1, 3.2, 3.3, and 3.4 are conditions of the licenses granted\nin Section 2.1.\n\n3. Responsibilities\n-------------------\n\n3.1. Distribution of Source Form\n\nAll distribution of Covered Software in Source Code Form, including any\nModifications that You create or to which You contribute, must be under\nthe terms of this License. You must inform recipients that the Source\nCode Form of the Covered Software is governed by the terms of this\nLicense, and how they can obtain a copy of this License. You may not\nattempt to alter or restrict the recipients' rights in the Source Code\nForm.\n\n3.2. Distribution of Executable Form\n\nIf You distribute Covered Software in Executable Form then:\n\n(a) such Covered Software must also be made available in Source Code\n    Form, as described in Section 3.1, and You must inform recipients of\n    the Executable Form how they can obtain a copy of such Source Code\n    Form by reasonable means in a timely manner, at a charge no more\n    than the cost of distribution to the recipient; and\n\n(b) You may distribute such Executable Form under the terms of this\n    License, or sublicense it under different terms, provided that the\n    license for the Executable Form does not attempt to limit or alter\n    the recipients' rights in the Source Code Form under this License.\n\n3.3. Distribution of a Larger Work\n\nYou may create and distribute a Larger Work under terms of Your choice,\nprovided that You also comply with the requirements of this License for\nthe Covered Software. If the Larger Work is a combination of Covered\nSoftware with a work governed by one or more Secondary Licenses, and the\nCovered Software is not Incompatible With Secondary Licenses, this\nLicense permits You to additionally distribute such Covered Software\nunder the terms of such Secondary License(s), so that the recipient of\nthe Larger Work may, at their option, further distribute the Covered\nSoftware under the terms of either this License or such Secondary\nLicense(s).\n\n3.4. Notices\n\nYou may not remove or alter the substance of any license notices\n(including copyright notices, patent notices, disclaimers of warranty,\nor limitations of liability) contained within the Source Code Form of\nthe Covered Software, except that You may alter any license notices to\nthe extent required to remedy known factual inaccuracies.\n\n3.5. Application of Additional Terms\n\nYou may choose to offer, and to charge a fee for, warranty, support,\nindemnity or liability obligations to one or more recipients of Covered\nSoftware. However, You may do so only on Your own behalf, and not on\nbehalf of any Contributor. You must make it absolutely clear that any\nsuch warranty, support, indemnity, or liability obligation is offered by\nYou alone, and You hereby agree to indemnify every Contributor for any\nliability incurred by such Contributor as a result of warranty, support,\nindemnity or liability terms You offer. You may include additional\ndisclaimers of warranty and limitations of liability specific to any\njurisdiction.\n\n4. Inability to Comply Due to Statute or Regulation\n---------------------------------------------------\n\nIf it is impossible for You to comply with any of the terms of this\nLicense with respect to some or all of the Covered Software due to\nstatute, judicial order, or regulation then You must: (a) comply with\nthe terms of this License to the maximum extent possible; and (b)\ndescribe the limitations and the code they affect. Such description must\nbe placed in a text file included with all distributions of the Covered\nSoftware under this License. Except to the extent prohibited by statute\nor regulation, such description must be sufficiently detailed for a\nrecipient of ordinary skill to be able to understand it.\n\n5. Termination\n--------------\n\n5.1. The rights granted under this License will terminate automatically\nif You fail to comply with any of its terms. However, if You become\ncompliant, then the rights granted under this License from a particular\nContributor are reinstated (a) provisionally, unless and until such\nContributor explicitly and finally terminates Your grants, and (b) on an\nongoing basis, if such Contributor fails to notify You of the\nnon-compliance by some reasonable means prior to 60 days after You have\ncome back into compliance. Moreover, Your grants from a particular\nContributor are reinstated on an ongoing basis if such Contributor\nnotifies You of the non-compliance by some reasonable means, this is the\nfirst time You have received notice of non-compliance with this License\nfrom such Contributor, and You become compliant prior to 30 days after\nYour receipt of the notice.\n\n5.2. If You initiate litigation against any entity by asserting a patent\ninfringement claim (excluding declaratory judgment actions,\ncounter-claims, and cross-claims) alleging that a Contributor Version\ndirectly or indirectly infringes any patent, then the rights granted to\nYou by any and all Contributors for the Covered Software under Section\n2.1 of this License shall terminate.\n\n5.3. In the event of termination under Sections 5.1 or 5.2 above, all\nend user license agreements (excluding distributors and resellers) which\nhave been validly granted by You or Your distributors under this License\nprior to termination shall survive termination.\n\n************************************************************************\n*                                                                      *\n*  6. Disclaimer of Warranty                                           *\n*  -------------------------                                           *\n*                                                                      *\n*  Covered Software is provided under this License on an \"as is\"       *\n*  basis, without warranty of any kind, either expressed, implied, or  *\n*  statutory, including, without limitation, warranties that the       *\n*  Covered Software is free of defects, merchantable, fit for a        *\n*  particular purpose or non-infringing. The entire risk as to the     *\n*  quality and performance of the Covered Software is with You.        *\n*  Should any Covered Software prove defective in any respect, You     *\n*  (not any Contributor) assume the cost of any necessary servicing,   *\n*  repair, or correction. This disclaimer of warranty constitutes an   *\n*  essential part of this License. No use of any Covered Software is   *\n*  authorized under this License except under this disclaimer.         *\n*                                                                      *\n************************************************************************\n\n************************************************************************\n*                                                                      *\n*  7. Limitation of Liability                                          *\n*  --------------------------                                          *\n*                                                                      *\n*  Under no circumstances and under no legal theory, whether tort      *\n*  (including negligence), contract, or otherwise, shall any           *\n*  Contributor, or anyone who distributes Covered Software as          *\n*  permitted above, be liable to You for any direct, indirect,         *\n*  special, incidental, or consequential damages of any character      *\n*  including, without limitation, damages for lost profits, loss of    *\n*  goodwill, work stoppage, computer failure or malfunction, or any    *\n*  and all other commercial damages or losses, even if such party      *\n*  shall have been informed of the possibility of such damages. This   *\n*  limitation of liability shall not apply to liability for death or   *\n*  personal injury resulting from such party's negligence to the       *\n*  extent applicable law prohibits such limitation. Some               *\n*  jurisdictions do not allow the exclusion or limitation of           *\n*  incidental or consequential damages, so this exclusion and          *\n*  limitation may not apply to You.                                    *\n*                                                                      *\n************************************************************************\n\n8. Litigation\n-------------\n\nAny litigation relating to this License may be brought only in the\ncourts of a jurisdiction where the defendant maintains its principal\nplace of business and such litigation shall be governed by laws of that\njurisdiction, without reference to its conflict-of-law provisions.\nNothing in this Section shall prevent a party's ability to bring\ncross-claims or counter-claims.\n\n9. Miscellaneous\n----------------\n\nThis License represents the complete agreement concerning the subject\nmatter hereof. If any provision of this License is held to be\nunenforceable, such provision shall be reformed only to the extent\nnecessary to make it enforceable. Any law or regulation which provides\nthat the language of a contract shall be construed against the drafter\nshall not be used to construe this License against a Contributor.\n\n10. Versions of the License\n---------------------------\n\n10.1. New Versions\n\nMozilla Foundation is the license steward. Except as provided in Section\n10.3, no one other than the license steward has the right to modify or\npublish new versions of this License. Each version will be given a\ndistinguishing version number.\n\n10.2. Effect of New Versions\n\nYou may distribute the Covered Software under the terms of the version\nof the License under which You originally received the Covered Software,\nor under the terms of any subsequent version published by the license\nsteward.\n\n10.3. Modified Versions\n\nIf you create software not governed by this License, and you want to\ncreate a new license for such software, you may create and use a\nmodified version of this License if you rename the license and remove\nany references to the name of the license steward (except to note that\nsuch modified license differs from this License).\n\n10.4. Distributing Source Code Form that is Incompatible With Secondary\nLicenses\n\nIf You choose to distribute Source Code Form that is Incompatible With\nSecondary Licenses under the terms of this version of the License, the\nnotice described in Exhibit B of this License must be attached.\n\nExhibit A - Source Code Form License Notice\n-------------------------------------------\n\n  This Source Code Form is subject to the terms of the Mozilla Public\n  License, v. 2.0. If a copy of the MPL was not distributed with this\n  file, You can obtain one at http://mozilla.org/MPL/2.0/.\n\nIf it is not possible or desirable to put the notice in a particular\nfile, then You may include the notice in a location (such as a LICENSE\nfile in a relevant directory) where a recipient would be likely to look\nfor such a notice.\n\nYou may add additional accurate notices of copyright ownership.\n\nExhibit B - \"Incompatible With Secondary Licenses\" Notice\n---------------------------------------------------------\n\n  This Source Code Form is \"Incompatible With Secondary Licenses\", as\n  defined by the Mozilla Public License, v. 2.0.\n");
+$("source").onclick=()=>download("materials.js",engine.slice(0,engine.indexOf("function grid(")));
+new ResizeObserver(draw).observe($("plot"));
+sync();solve();
+</script>
+</html>

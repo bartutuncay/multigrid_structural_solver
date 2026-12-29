@@ -1,0 +1,846 @@
+{
+  "key": "corner",
+  "machine": {
+    "node": "v24.24.0",
+    "cpu": "Intel(R) Xeon(R) CPU E3-1240 v5 @ 3.50GHz",
+    "platform": "win32"
+  },
+  "project": {
+    "format": "multigrid-solid-1",
+    "nx": 2,
+    "ny": 2,
+    "nz": 2,
+    "pitch": 50,
+    "depth": 2,
+    "materials": [
+      {
+        "law": "steel",
+        "E": 200,
+        "nu": 0.3,
+        "fy": 355
+      },
+      {
+        "law": "rc",
+        "E": 32,
+        "nu": 0.2,
+        "fy": 500,
+        "fc": 32,
+        "ft": 2.6,
+        "rho": [
+          2,
+          2,
+          2
+        ]
+      }
+    ],
+    "supports": [
+      {
+        "a": [
+          0,
+          0,
+          0
+        ],
+        "b": [
+          0,
+          2,
+          2
+        ],
+        "axis": "x"
+      },
+      {
+        "a": [
+          0,
+          0,
+          0
+        ],
+        "b": [
+          2,
+          0,
+          2
+        ],
+        "axis": "y"
+      },
+      {
+        "a": [
+          0,
+          0,
+          0
+        ],
+        "b": [
+          2,
+          2,
+          0
+        ],
+        "axis": "z"
+      }
+    ],
+    "loads": [
+      {
+        "a": [
+          2,
+          2,
+          2
+        ],
+        "b": [
+          2,
+          2,
+          2
+        ],
+        "f": [
+          1.2,
+          1.2,
+          1.2
+        ]
+      }
+    ],
+    "steps": 6,
+    "analysis": "nonlinear",
+    "voxels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+    ]
+  },
+  "timings": {
+    "center": [
+      16.6589999999851,
+      15.176599999977043,
+      17.714800000016112
+    ],
+    "auto": [
+      54.19120000000112,
+      61.80569999999716,
+      62.4997999999905
+    ],
+    "grid": [
+      47.65450000000419,
+      35.92490000001271,
+      41.62850000002072
+    ],
+    "hex8": [
+      90.8698999999906,
+      97.30620000002091,
+      101.93230000001495
+    ]
+  },
+  "auto": {
+    "mask": 7,
+    "nq": 8,
+    "meanSamples": 8,
+    "cells": 64,
+    "nodes": 125,
+    "points": 512,
+    "cycles": 212,
+    "retries": 0,
+    "reason": "",
+    "onset": {
+      "cracked": [
+        0.16666666666666666,
+        0.3333333333333333
+      ],
+      "crushed": null,
+      "yielded": [
+        0.8333333333333334,
+        1
+      ]
+    },
+    "stages": [
+      {
+        "factor": 0,
+        "response": 0,
+        "maxU": 0,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 0,
+        "imbalance": 0,
+        "moment": 0,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.16666666666666666,
+        "response": 0.0016217738294662673,
+        "maxU": 0.0016217738294662673,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 3.97461028766682e-11,
+        "imbalance": 4.941763114057597e-12,
+        "moment": 3.298388961085288e-13,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.3333333333333333,
+        "response": 0.010305419884966143,
+        "maxU": 0.010305419884966143,
+        "driveForce": 0,
+        "maxOpening": 0.010322709181081547,
+        "maxPlastic": 0,
+        "error": 2.9379261119764345e-10,
+        "imbalance": 7.735083427772064e-11,
+        "moment": 3.291994067582265e-12,
+        "iterations": 6,
+        "cycles": 30,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.0078125,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.5,
+        "response": 0.08192360011950024,
+        "maxU": 0.08192360011950024,
+        "driveForce": 0,
+        "maxOpening": 0.09534875969473258,
+        "maxPlastic": 0,
+        "error": 2.5477538641536517e-9,
+        "imbalance": 1.738936323195794e-10,
+        "moment": 8.805926413028102e-12,
+        "iterations": 6,
+        "cycles": 42,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.015625,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.6666666666666666,
+        "response": 0.12865731649673337,
+        "maxU": 0.12865731649673337,
+        "driveForce": 0,
+        "maxOpening": 0.14949098847140177,
+        "maxPlastic": 0,
+        "error": 7.498268913408287e-8,
+        "imbalance": 5.5038295823183965e-8,
+        "moment": 1.1894668219068467e-9,
+        "iterations": 4,
+        "cycles": 34,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.02734375,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.8333333333333334,
+        "response": 0.17150437918604505,
+        "maxU": 0.17150437918604505,
+        "driveForce": 0,
+        "maxOpening": 0.19851813272780416,
+        "maxPlastic": 0,
+        "error": 7.77028851398039e-9,
+        "imbalance": 1.5588278577810413e-9,
+        "moment": 1.364842770451869e-10,
+        "iterations": 4,
+        "cycles": 33,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.02734375,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 1,
+        "response": 0.3205955587307264,
+        "maxU": 0.3205955587307264,
+        "driveForce": 0,
+        "maxOpening": 0.371623226826111,
+        "maxPlastic": 0.0015526879959056584,
+        "error": 5.588872072565517e-9,
+        "imbalance": 4.3929285048471824e-10,
+        "moment": 7.133183103939957e-11,
+        "iterations": 5,
+        "cycles": 62,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.05078125,
+        "crushed": 0,
+        "yielded": 0.0078125
+      }
+    ]
+  },
+  "fixed": {
+    "commonSteps": 6,
+    "lastFactor": 1,
+    "curveError": 7.995938977977926e-9,
+    "peakGrid": 0.3205955587307264,
+    "peakFE": 0.3205955609706012,
+    "finalGrid": 0.3205955587307264,
+    "finalFE": 0.3205955609706012,
+    "finalNodeError": 1.7303952242858658e-8,
+    "events": {
+      "cracked": {
+        "grid": 0.05078125,
+        "fe": 0.05078125,
+        "overlap": 1,
+        "pathRMS": 0
+      },
+      "crushed": {
+        "grid": 0,
+        "fe": 0,
+        "overlap": null,
+        "pathRMS": 0
+      },
+      "yielded": {
+        "grid": 0.0078125,
+        "fe": 0.0078125,
+        "overlap": 1,
+        "pathRMS": 0
+      }
+    }
+  },
+  "center": {
+    "mask": 0,
+    "nq": 1,
+    "meanSamples": 1,
+    "cells": 64,
+    "nodes": 125,
+    "points": 64,
+    "cycles": 55,
+    "retries": 0,
+    "reason": "",
+    "onset": {
+      "cracked": [
+        0.5,
+        0.6666666666666666
+      ],
+      "crushed": null,
+      "yielded": null
+    },
+    "stages": [
+      {
+        "factor": 0,
+        "response": 0,
+        "maxU": 0,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 0,
+        "imbalance": 0,
+        "moment": 0,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.16666666666666666,
+        "response": 0.001834135755432355,
+        "maxU": 0.001834135755432355,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 6.548399608917615e-11,
+        "imbalance": 1.3130659008561549e-11,
+        "moment": 6.362559378899476e-13,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.3333333333333333,
+        "response": 0.00366827151086471,
+        "maxU": 0.00366827151086471,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 6.548399608917615e-11,
+        "imbalance": 2.6261318017123097e-11,
+        "moment": 1.2725118757798953e-12,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.5,
+        "response": 0.005502407266297066,
+        "maxU": 0.005502407266297066,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 6.548396697262197e-11,
+        "imbalance": 3.939234427833644e-11,
+        "moment": 1.908777209111415e-12,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.6666666666666666,
+        "response": 0.011828070240102503,
+        "maxU": 0.011828070240102503,
+        "driveForce": 0,
+        "maxOpening": 0.0033932129721273405,
+        "maxPlastic": 0,
+        "error": 7.252698022170433e-8,
+        "imbalance": 1.1619143161049737e-8,
+        "moment": 1.0406197883509873e-9,
+        "iterations": 3,
+        "cycles": 14,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0.015625,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.8333333333333334,
+        "response": 0.018495769609795536,
+        "maxU": 0.018495769609795536,
+        "driveForce": 0,
+        "maxOpening": 0.007052359486747628,
+        "maxPlastic": 0,
+        "error": 2.222320568256452e-8,
+        "imbalance": 1.510478573267117e-8,
+        "moment": 1.8859436322852721e-10,
+        "iterations": 3,
+        "cycles": 15,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0.015625,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 1,
+        "response": 0.02508495632947482,
+        "maxU": 0.02508495632947482,
+        "driveForce": 0,
+        "maxOpening": 0.01065517587941457,
+        "maxPlastic": 0,
+        "error": 1.513348170246015e-8,
+        "imbalance": 1.425144314541424e-8,
+        "moment": 2.2109915505534498e-10,
+        "iterations": 3,
+        "cycles": 15,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0.015625,
+        "crushed": 0,
+        "yielded": 0
+      }
+    ]
+  },
+  "grid": {
+    "mask": 7,
+    "nq": 8,
+    "meanSamples": 1.5651041666666667,
+    "cells": 64,
+    "nodes": 125,
+    "points": 141,
+    "cycles": 212,
+    "retries": 0,
+    "reason": "",
+    "onset": {
+      "cracked": [
+        0.16666666666666666,
+        0.3333333333333333
+      ],
+      "crushed": null,
+      "yielded": [
+        0.8333333333333334,
+        1
+      ]
+    },
+    "stages": [
+      {
+        "factor": 0,
+        "response": 0,
+        "maxU": 0,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 0,
+        "imbalance": 0,
+        "moment": 0,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 64,
+        "meanSamples": 1,
+        "refinedCells": 0,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.16666666666666666,
+        "response": 0.0016217738294662673,
+        "maxU": 0.0016217738294662673,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 3.974607199228965e-11,
+        "imbalance": 4.941752073674093e-12,
+        "moment": 3.2984082244561735e-13,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 71,
+        "meanSamples": 1.109375,
+        "refinedCells": 1,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.3333333333333333,
+        "response": 0.010305419884966159,
+        "maxU": 0.010305419884966159,
+        "driveForce": 0,
+        "maxOpening": 0.010322709181081564,
+        "maxPlastic": 0,
+        "error": 2.937929936666389e-10,
+        "imbalance": 7.735076879156232e-11,
+        "moment": 3.2920428248481495e-12,
+        "iterations": 6,
+        "cycles": 30,
+        "samples": 71,
+        "meanSamples": 1.109375,
+        "refinedCells": 1,
+        "cracked": 0.0078125,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.5,
+        "response": 0.08192360011949944,
+        "maxU": 0.08192360011949944,
+        "driveForce": 0,
+        "maxOpening": 0.09534875969473164,
+        "maxPlastic": 0,
+        "error": 2.5477482659009126e-9,
+        "imbalance": 1.7389542157215473e-10,
+        "moment": 8.80629641861776e-12,
+        "iterations": 6,
+        "cycles": 42,
+        "samples": 92,
+        "meanSamples": 1.4375,
+        "refinedCells": 4,
+        "cracked": 0.015625,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.6666666666666666,
+        "response": 0.12865731649673443,
+        "maxU": 0.12865731649673443,
+        "driveForce": 0,
+        "maxOpening": 0.149490988471403,
+        "maxPlastic": 0,
+        "error": 7.498268928786552e-8,
+        "imbalance": 5.503829466854235e-8,
+        "moment": 1.1894664308764908e-9,
+        "iterations": 4,
+        "cycles": 34,
+        "samples": 113,
+        "meanSamples": 1.765625,
+        "refinedCells": 7,
+        "cracked": 0.02734375,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.8333333333333334,
+        "response": 0.1715043791860451,
+        "maxU": 0.1715043791860451,
+        "driveForce": 0,
+        "maxOpening": 0.19851813272780416,
+        "maxPlastic": 0,
+        "error": 7.770287335640524e-9,
+        "imbalance": 1.558823792077423e-9,
+        "moment": 1.3648397539633253e-10,
+        "iterations": 4,
+        "cycles": 33,
+        "samples": 113,
+        "meanSamples": 1.765625,
+        "refinedCells": 7,
+        "cracked": 0.02734375,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 1,
+        "response": 0.32059555873073353,
+        "maxU": 0.32059555873073353,
+        "driveForce": 0,
+        "maxOpening": 0.37162322682611926,
+        "maxPlastic": 0.0015526879959058637,
+        "error": 5.588864867958819e-9,
+        "imbalance": 4.3929920839750183e-10,
+        "moment": 7.133196905930124e-11,
+        "iterations": 5,
+        "cycles": 62,
+        "samples": 141,
+        "meanSamples": 2.203125,
+        "refinedCells": 11,
+        "cracked": 0.05078125,
+        "crushed": 0,
+        "yielded": 0.0078125
+      }
+    ]
+  },
+  "hex8": {
+    "mask": 7,
+    "nq": 8,
+    "meanSamples": 8,
+    "cells": 64,
+    "nodes": 125,
+    "points": 512,
+    "cycles": 254,
+    "retries": 0,
+    "reason": "",
+    "onset": {
+      "cracked": [
+        0.16666666666666666,
+        0.3333333333333333
+      ],
+      "crushed": null,
+      "yielded": [
+        0.8333333333333334,
+        1
+      ]
+    },
+    "stages": [
+      {
+        "factor": 0,
+        "response": 0,
+        "maxU": 0,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 0,
+        "imbalance": 0,
+        "moment": 0,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.16666666666666666,
+        "response": 0.0016217738294662682,
+        "maxU": 0.0016217738294662682,
+        "driveForce": 0,
+        "maxOpening": 0,
+        "maxPlastic": 0,
+        "error": 3.974608923884891e-11,
+        "imbalance": 4.941826299577201e-12,
+        "moment": 3.2982270184605164e-13,
+        "iterations": 0,
+        "cycles": 0,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.3333333333333333,
+        "response": 0.010305419883722647,
+        "maxU": 0.010305419883722647,
+        "driveForce": 0,
+        "maxOpening": 0.010322709179837804,
+        "maxPlastic": 0,
+        "error": 1.0267681072767242e-9,
+        "imbalance": 1.4870411081269983e-10,
+        "moment": 1.0319322682963703e-11,
+        "iterations": 5,
+        "cycles": 30,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.0078125,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.5,
+        "response": 0.08192359995658816,
+        "maxU": 0.08192359995658816,
+        "driveForce": 0,
+        "maxOpening": 0.09534875950353591,
+        "maxPlastic": 0,
+        "error": 3.056501314703183e-9,
+        "imbalance": 6.010259674504587e-11,
+        "moment": 1.1125102928049851e-11,
+        "iterations": 7,
+        "cycles": 58,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.015625,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.6666666666666666,
+        "response": 0.12865731429785376,
+        "maxU": 0.12865731429785376,
+        "driveForce": 0,
+        "maxOpening": 0.14949098609824113,
+        "maxPlastic": 0,
+        "error": 4.8858366549633364e-8,
+        "imbalance": 3.87415138269358e-8,
+        "moment": 7.140596808424094e-10,
+        "iterations": 4,
+        "cycles": 38,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.02734375,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 0.8333333333333334,
+        "response": 0.17150437892602266,
+        "maxU": 0.17150437892602266,
+        "driveForce": 0,
+        "maxOpening": 0.1985181324477364,
+        "maxPlastic": 0,
+        "error": 9.974613726596875e-10,
+        "imbalance": 5.046935532749383e-10,
+        "moment": 9.578804803322496e-12,
+        "iterations": 4,
+        "cycles": 42,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.02734375,
+        "crushed": 0,
+        "yielded": 0
+      },
+      {
+        "factor": 1,
+        "response": 0.3205955609706012,
+        "maxU": 0.3205955609706012,
+        "driveForce": 0,
+        "maxOpening": 0.37162322947137333,
+        "maxPlastic": 0.0015526879624850288,
+        "error": 1.750622640949988e-8,
+        "imbalance": 1.163047231957396e-8,
+        "moment": 7.359108795028815e-10,
+        "iterations": 5,
+        "cycles": 75,
+        "samples": 512,
+        "meanSamples": 8,
+        "refinedCells": 64,
+        "cracked": 0.05078125,
+        "crushed": 0,
+        "yielded": 0.0078125
+      }
+    ]
+  },
+  "baseline": {
+    "commonSteps": 6,
+    "lastFactor": 1,
+    "curveError": 0.9150908592071965,
+    "peakGrid": 0.02508495632947482,
+    "peakFE": 0.3205955609706012,
+    "finalGrid": 0.02508495632947482,
+    "finalFE": 0.3205955609706012,
+    "finalNodeError": 0.9217586377977448,
+    "events": {
+      "cracked": {
+        "grid": 0.015625,
+        "fe": 0.05078125,
+        "overlap": 0.3076923076923077,
+        "pathRMS": 0.01739634012485337
+      },
+      "crushed": {
+        "grid": 0,
+        "fe": 0,
+        "overlap": null,
+        "pathRMS": 0
+      },
+      "yielded": {
+        "grid": 0,
+        "fe": 0.0078125,
+        "overlap": 0,
+        "pathRMS": 0.0031894397692489303
+      }
+    }
+  },
+  "comparison": {
+    "commonSteps": 6,
+    "lastFactor": 1,
+    "curveError": 7.995927954114785e-9,
+    "peakGrid": 0.32059555873073353,
+    "peakFE": 0.3205955609706012,
+    "finalGrid": 0.32059555873073353,
+    "finalFE": 0.3205955609706012,
+    "finalNodeError": 1.7303947410123037e-8,
+    "events": {
+      "cracked": {
+        "grid": 0.05078125,
+        "fe": 0.05078125,
+        "overlap": 1,
+        "pathRMS": 0
+      },
+      "crushed": {
+        "grid": 0,
+        "fe": 0,
+        "overlap": null,
+        "pathRMS": 0
+      },
+      "yielded": {
+        "grid": 0.0078125,
+        "fe": 0.0078125,
+        "overlap": 1,
+        "pathRMS": 0
+      }
+    }
+  }
+}

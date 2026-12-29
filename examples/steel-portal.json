@@ -1,0 +1,39 @@
+{
+  "format": "multigrid-1",
+  "inputs": {
+    "spans": [
+      6
+    ],
+    "levels": 1,
+    "height": 3.2,
+    "column": 400,
+    "beam": 450,
+    "width": 30,
+    "weight": 120,
+    "shear": 65,
+    "depth": 8,
+    "steps": 8,
+    "law": "steel",
+    "E": 32,
+    "fc": 30,
+    "fct": 2.9,
+    "fy": 500,
+    "cover": 35,
+    "top": 4,
+    "bottom": 4,
+    "numC": 6,
+    "dt": 20,
+    "db": 20,
+    "dc": 25,
+    "dia": 10,
+    "pitch": 100,
+    "jointPitch": 80,
+    "spacingX": 150,
+    "spacingY": 150,
+    "aggregate": 19,
+    "bond": 100,
+    "steelE": 200,
+    "steelYield": 355,
+    "nu": 0.3
+  }
+}

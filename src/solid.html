@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multigrid · 3D solids</title>
+<style>/*CSS*/</style>
+<header>
+  <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="#164bce" stroke-width="2.2" aria-hidden="true">
+    <path d="M2 11 18 3 34 11 18 19Z" fill="#c9e1ff"/><path d="M2 18 18 26 34 18M2 25 18 33 34 25M10 7 26 15 26 23M10 15 26 7"/>
+  </svg>
+  <h1>Multigrid</h1><div class="modes"><a href="index.html" target="_blank" rel="noopener">2D</a><b>3D solids</b><a href="benchmark3d.html" target="_blank" rel="noopener">Benchmark</a></div>
+  <nav><button id="help">Method</button><button id="open">Open</button><button id="save">Save</button><button id="export" disabled>Export CSV ↓</button></nav>
+  <button class="primary" id="run">▶ &nbsp; Solve</button><input hidden id="file" type="file" accept=".json,.stl">
+</header>
+<main>
+<aside>
+  <section>
+    <div class="row"><h2>Volume</h2><button id="undo" class="link">↶ Undo</button></div>
+    <select id="preset" aria-label="New model"><option value="">New model…</option><option value="blank">Blank volume</option>
+      <optgroup label="Nonlinear RC"><option value="crackedPier">Pier · lateral cracking</option><option value="tie">Tie · cracking and yield</option><option value="crush">Prism · crushing</option><option value="bend">Cantilever · bending</option><option value="corner">Cube symmetry check</option></optgroup>
+      <optgroup label="Nonlinear masonry"><option value="wall">Wall with window</option></optgroup>
+      <optgroup label="Elastic"><option value="bracket">Steel bracket</option><option value="pier">RC pier with steel cap</option><option value="torsion">Steel bar in torsion</option></optgroup></select>
+    <div class="two" id="mode"><label>Analysis<select id="analysis"><option value="elastic">Elastic</option><option value="nonlinear">Nonlinear</option></select></label>
+      <label>Steps<input type="number" id="steps" min="1" max="100"></label></div>
+    <label id="samplingRow">Nonlinear sampling<select id="sampling"><option value="adaptive">Adaptive per cell</option><option value="auto">Auto (1, 4 or 8 points)</option><option value="full">Full (8 points)</option><option value="center">Original (1 point)</option></select></label>
+    <div class="three">
+      <label>X count<input id="nx" type="number"></label><label>Y count<input id="ny" type="number"></label><label>Z count<input id="nz" type="number"></label>
+    </div>
+    <div class="two">
+      <label>Voxel mm<input id="pitch" type="number" step="any"></label>
+      <label>Cells / voxel<select id="depth"><option value="2">2 × 2 × 2</option><option value="4">4 × 4 × 4</option><option value="8">8 × 8 × 8</option></select></label>
+    </div>
+    <div class="row"><small id="size"></small><button id="resize" class="link">Apply</button></div>
+  </section>
+  <section>
+    <div class="row"><h2>Materials</h2><button id="add" class="link">+ Add</button></div>
+    <div id="palette"></div>
+    <details id="props"><summary>Material properties</summary>
+      <label>Material<select id="law"><option value="steel">Elastic steel</option><option value="rc">Reinforced concrete</option><option value="masonry">Masonry</option></select></label>
+      <small id="masonryNote" hidden>Unreinforced, isotropic continuum. Illustrative properties. No individual units or joints.</small>
+      <div class="two" id="matFields"></div>
+    </details>
+  </section>
+  <section>
+    <h2>Model editor</h2>
+    <select id="action" aria-label="Editing tool"><option value="fill">Fill box</option><option value="erase">Cut box</option><option value="fix">Add support</option><option value="load">Add load</option><option id="moveOption" value="move">Prescribe displacement</option></select>
+    <div class="three" id="limits"></div>
+    <div id="locks" hidden><label><input type="checkbox" checked id="lockx"> X</label><label><input type="checkbox" checked id="locky"> Y</label><label><input type="checkbox" checked id="lockz"> Z</label></div>
+    <div id="vector" class="three" hidden>
+      <label>Fx kN<input id="fx" type="number" value="0"></label><label>Fy kN<input id="fy" type="number" value="0"></label><label>Fz kN<input id="fz" type="number" value="-10"></label>
+    </div>
+    <div id="motion" class="two" hidden>
+      <label>Axis<select id="driveAxis"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
+      <label>Travel (mm)<input id="travel" type="number" step="any" value="-1"></label>
+    </div>
+    <div class="row"><label><input type="checkbox" id="preview"> Preview</label><button id="apply">Apply box</button></div>
+    <small id="instruction"></small>
+  </section>
+  <section><h2>Supports &amp; loads</h2><div id="conditions"></div><small>Click a condition to edit it.</small></section>
+</aside>
+<article>
+  <div class="row heading"><h2 id="title">3D solid</h2><span id="state" role="status"></span></div>
+  <p id="alert" hidden role="alert"></p>
+  <section class="work">
+    <div id="tools">
+      <button data-view="iso">Isometric</button><button data-view="front">Front</button>
+      <button data-view="side">Side</button><button data-view="top">Top</button>
+      <button id="fit">Fit</button>
+    </div>
+    <div id="view" class="row">
+      <select id="field" aria-label="Contour field"></select>
+      <label><input id="lines" type="checkbox"> Grid</label>
+      <label><input id="warp" type="checkbox"> Deform</label>
+      <label><input id="bc" type="checkbox" checked> Loads &amp; supports</label>
+    </div>
+    <div id="plot"><canvas id="map" aria-label="3D solid. Drag to rotate, scroll to zoom, click to inspect."></canvas><span id="coord"></span></div>
+    <div id="scale"></div>
+    <div id="history">
+      <div id="path" hidden>
+        <div class="row"><strong id="pathLabel"></strong><span id="counts"></span></div>
+        <div class="row"><button id="previous" aria-label="Previous stage">‹</button><input type="range" id="stage" min="0" aria-label="Accepted load stage"><button id="next" aria-label="Next stage">›</button></div>
+      </div>
+      <div class="row">
+        <select id="cut" aria-label="Section axis"><option value="">Full volume</option><option value="x">Cut X</option><option value="y">Cut Y</option><option value="z">Cut Z</option></select>
+        <input id="slider" type="range" aria-label="Section position" min="1" max="2" value="2" disabled>
+        <span id="slice"></span>
+      </div>
+      <small>Drag to orbit · Wheel to zoom · Shift + drag to pan · Click a face to inspect</small>
+    </div>
+  </section>
+  <footer>3D solids · Geometric multigrid · Small displacements · Research use</footer>
+</article>
+<aside class="right">
+  <section><h2>Response</h2><div id="response"></div><div id="chart"></div></section>
+  <section><div class="row"><h2>Cell inspector</h2><button class="link" id="peak">Peak |value|</button></div><div id="probe"></div></section>
+  <section><h2>Equilibrium</h2><div id="balance"></div></section>
+</aside>
+</main>
+<dialog id="method">
+  <form method="dialog"><button style="float:right">Close</button></form>
+  <h2>3D solid analysis</h2>
+  <p>Start with a preset or a blank volume. Set the counts and voxel size, then Apply. Use opposite corners in grid coordinates, measured from (0,0,0). For example, (0,0,0) to (6,2,3) fills 36 voxels. Select a material to fill with, or cut a box. Solids must connect through faces.</p>
+  <p>Use the same corner inputs for force and restraint patches. Fix one coordinate for a rectangle, two for a line, or all three for a point. Forces are total kN, distributed over the patch. All six rigid motions must be restrained. Green markers show restraints, orange arrows show loads.</p>
+  <p>The solver computes all three displacement components, three normal stresses and three shear stresses. It balances internal forces using a multigrid solver. The nonlinear mode samples strain variations inside each cell. Section cuts hide cells beyond a coordinate. Reactions and response maxima refer to the whole volume. Load and support markers stay at the input locations.</p>
+  <p>Elastic mode uses an uncracked matrix. Nonlinear mode ramps all loads and an optional prescribed displacement together. To trace declining resistance, use Prescribe displacement on a free patch and select a signed travel in mm. Violet arrows mark the prescribed motion. Green marks supports. Separate steel regions remain elastic.</p>
+  <p>Adaptive checks each cell at every trial. It uses one point while an elastic bound is satisfied, then uses Auto’s richer rule when needed. Irreversible history is retained. Select Material samples to see the distribution. Auto chooses sampling axes once from variation in the initial elastic strain. Use Full to check strongly localized or changing deformation. Original reproduces the previous centred scheme. Event fractions measure affected volume within each cell. Stresses are cell averages. Damage, opening, bar stress and plastic strain show local extremes.</p>
+  <p>The RC model degrades the tensile and compressive parts of effective concrete stress independently. Tension softens after cracking. Compression softens after peak strength. Gf and Gc control the softening energy. Bonded bars in X, Y and Z yield with linear hardening. Cell counts record past cracking, post-peak crushing and plastic bar strain. Opening is a smeared estimate. Check grid and step sensitivity.</p>
+  <p>Masonry uses the same matrix damage law without reinforcement. The wall preset ramps vertical load and lateral motion together. The example properties are illustrative. Individual units, bed joints, joint sliding and directional strength are omitted.</p>
+  <p>Only equilibrated steps are available. The plotted path uses absolute reaction versus travel for prescribed motion, or percentage load versus maximum nodal movement. A partial path indicates solver failure or a storage limit. This research model omits confinement enhancement, explicit cracks, bond slip, cyclic degradation and buckling. It cannot establish structural capacity.</p>
+  <p>Open accepts STL meshes, 3D projects or a 2D domain JSON for uniform extrusion. Review the conversion assumptions before solving. Use the 2D application for in-plane nonlinear MCFT analysis.</p>
+</dialog>
+<dialog id="meshImport">
+  <h2>Import a closed STL</h2>
+  <p>Set the source units and voxel pitch. The grid approximates the solid at voxel centres. Inspect small features before adding supports and loads.</p>
+  <div class="two">
+    <label>mm per source unit<input id="meshScale" type="number" value="1" min="0" step="any"></label>
+    <label>Voxel pitch (mm)<input id="meshPitch" type="number" min="0.1" step="any" placeholder="Automatic"></label>
+  </div>
+  <label>Material<select id="meshLaw"><option value="steel">Elastic steel</option><option value="rc">Reinforced concrete</option><option value="masonry">Masonry</option></select></label>
+  <p id="meshError" role="alert"></p>
+  <div class="row"><button id="meshCancel">Cancel</button><button class="primary" id="meshApply">Import STL</button></div>
+</dialog>
+<dialog id="extrusion">
+  <h2>Extrude a 2D model</h2>
+  <p>The original XY drawing uses <span id="fromPitch"></span> mm tiles. Choose a uniform thickness in whole layers. This replaces the 2D region thicknesses.</p>
+  <label>Z layers <input type="number" id="layers" min="1" max="32" value="1"></label>
+  <p>In-plane forces are spread through the thickness. All original supports also lock Z. RC becomes uncracked elastic with ν = 0.2, zero Z bars and an estimated tensile strength of 0.332√f′c when unspecified. Subdivision starts at 2 per axis.</p>
+  <div class="row"><button id="back">Cancel</button><button class="primary" id="convert">Extrude</button></div>
+</dialog>
+<script id="engine" type="text/plain">/*ENGINE*/</script>
+<script>/*APP*/</script>
+</html>

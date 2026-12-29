@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nonlinear 3D · Grid and HEX8 comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#152b47;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,nav{max-width:1120px;margin:auto;padding:0 22px}header{background:#122d49;color:white}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}nav{padding-block:15px}nav a{color:white}
+a,button{color:#1253aa;text-underline-offset:3px}h1{font-size:clamp(25px,4vw,36px);letter-spacing:-1px;margin:24px 0 5px;line-height:1.2}
+h2{font-size:21px;margin:0}p{margin:6px 0 14px;color:#425771}section{border:1px solid #d6e0eb;border-radius:12px;background:white;padding:20px;margin:18px 0}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}th,td{border-bottom:1px solid #e3eaf1;padding:10px 11px}
+th{font-size:13px;color:#52627b;font-weight:600}td:first-child,th:first-child{text-align:left}tbody tr:last-child td{border:0}button,select{font:inherit;font-weight:600;cursor:pointer}
+button{padding:0;border:0;background:none}button:hover{text-decoration:underline}tr.active{background:#e8f2ff}tr.active td:first-child{box-shadow:inset 3px 0 #2261c1}
+select{border:1px solid #b8c8db;padding:6px 10px;border-radius:6px;background:white;color:inherit}
+small,.note{font-size:13px;color:#52627b}.note{margin:9px 0 0}.split{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin:14px 0}
+svg{display:block;width:100%;margin:auto}svg text{font:13px system-ui;fill:#455d79}.legend{display:flex;gap:16px;justify-content:center;font-weight:600;font-size:13px}
+.old{color:#64728a}.grid{color:#125bc1}.fe{color:#b84511}.legend span:before{content:"";display:inline-block;width:24px;border-top:3px solid;vertical-align:middle;margin-right:6px}.legend span.old:before{border-top-style:dotted}.legend span.fe:before{border-top-style:dashed}
+h3{font-size:16px;margin:12px 0 4px}.caption{font-weight:600;color:#375572;font-size:14px;margin:0 0 6px}footer{padding-bottom:28px}
+@media(max-width:890px){.split{grid-template-columns:1fr}section{padding:12px}main,nav{padding-inline:12px}}
+</style>
+<header><nav><strong>Multigrid &nbsp; / &nbsp; 3D solids</strong><a href="solid.html">Open solver ↗</a></nav></header>
+<main>
+<h1>Nonlinear grid vs. brick finite elements</h1>
+<p>Six original cases and a spatial symmetry check with the same material laws and equilibrium tolerance. Original, fixed Auto, Adaptive and HEX8 all use multigrid. Differences measure agreement with this fully integrated HEX8 implementation.</p>
+<section>
+<div class="row"><h2>Speed and response</h2><small>Choose a row to inspect the load path</small></div>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Cells</th><th>Points</th><th class="old">Original (s)</th><th>Auto (s)</th><th class="grid">Adaptive (s)</th><th class="fe">HEX8 (s)</th><th>Speedup</th><th>Original Δ</th><th>Adaptive Δ</th></tr></thead><tbody id="cases"></tbody></table></div>
+<p class="note">Speedup = HEX8 time / Adaptive time. Points = mean samples per nonlinear cell across accepted loaded increments. Auto uses a fixed rule. Adaptive checks each cell on each trial. Median of three runs after warm-up. * One timed run. Δ is the response curve’s relative L2 difference using HEX8 as the denominator.</p>
+</section>
+<section>
+<div class="row"><h2 id="name"></h2><select id="metric" aria-label="Chart quantity"><option value="response">Global response</option><option value="meanSamples">Material samples per cell</option><option value="cracked">Cracked volume</option><option value="crushed">Crushed volume</option><option value="yielded">Yielded volume</option><option value="maxOpening">Maximum opening</option><option value="maxPlastic">Maximum plastic strain</option></select></div>
+<p id="caption"></p>
+<div class="split">
+<div><div class="caption" id="axis"></div><svg role="img" viewBox="0 0 540 264" id="plot"></svg><div class="legend"><span class="old">Original</span><span class="grid">Adaptive</span><span class="fe">HEX8</span></div></div>
+<div class="scroll"><table><thead><tr><th>Measure</th><th class="grid">Adaptive</th><th class="fe">HEX8</th></tr></thead><tbody id="stats"></tbody></table></div>
+</div>
+<h3>Adaptive sampling</h3>
+<p id="savings"></p>
+<div class="scroll"><table><thead><tr><th>Metric</th><th>Fixed Auto</th><th>Adaptive</th></tr></thead><tbody id="adaptive"></tbody></table></div>
+<p class="note">Sampling counts exclude separate elastic steel regions. The benchmark checks that the responses, event fractions and peak opening and plastic strain agree with fixed Auto within 10⁻⁷ at every accepted step. The timing change includes the optimized multigrid sweep.</p>
+<h3>Damage and yielding</h3>
+<div class="scroll"><table><thead><tr><th>Event</th><th>Original onset</th><th>Adaptive onset</th><th>HEX8 onset</th><th>Original final</th><th>Adaptive final</th><th>HEX8 final</th><th>Adaptive overlap</th></tr></thead><tbody id="events"></tbody></table></div>
+<p class="note">Onset spans the last clear step and the first affected step, as a percentage of target travel or load. Final fractions use matrix-bearing volume for damage and reinforced volume for yield. Overlap is intersection divided by union, extending each flag over unsampled directions only. A dash indicates an empty union or an inapplicable quantity.</p>
+<h3>Event accuracy across the path</h3>
+<div class="scroll"><table><thead><tr><th>Event</th><th>Original RMS</th><th>Adaptive RMS</th><th>Original overlap</th><th>Adaptive overlap</th></tr></thead><tbody id="accuracy"></tbody></table></div>
+<p class="note">RMS is the root mean square difference in affected volume, in percentage points, across matching nonzero increments. Overlap compares the final spatial distributions to HEX8.</p>
+<p id="runs" class="note"></p>
+</section>
+<section>
+<h2>How to read the comparison</h2>
+<h3>Same geometry, different integration</h3>
+<p>Original uses one centre history and elastic stabilization. Fixed Auto chooses one, four or eight points from the initial strain variation. Adaptive uses the same rule in cells that may leave the elastic range. It uses one sample elsewhere and retains all elastic modes. It also reuses the elastic action of the multigrid sweep. Both modes use a secant predictor, an analytical material tangent where available and adaptive linear solve tolerances. On regular cubes the eight-sample grid is algebraically equivalent to full brick integration. The reference integrates trilinear brick strains and stresses at 2 × 2 × 2 Gauss points with separate histories and no stabilization. All four use cell width for softening, identical nodes, loads, supports, nominal steps, Newton iteration, GMRES corrections and a geometric multigrid preconditioner.</p>
+<h3>Agreement and limitations</h3>
+<p>Curve Δ compares signed drive reactions at matching travel steps, or maximum displacement at matching force steps for the pier and cube. It divides the Euclidean norm of the differences by the norm of the HEX8 values. Final displacement Δ uses every nodal displacement component including prescribed components. The graph and peak magnitudes include accepted intermediate steps. Peaks can occur between samples.</p>
+<p>Uniform tests check the shared constitutive response. In bending, compare the yielded fractions and largest openings as well as the reaction. Localization and different sampling locations can give large local discrepancies even when global curves agree. This numerical comparison cannot establish physical accuracy or design capacity.</p>
+<h3>Runtime scope</h3>
+<p>Elapsed time includes mesh setup, stiffness and hierarchy construction, predictor, nonlinear steps, retries and history storage. It excludes plotting, final field replay and file output. Each method ran an axial tie and a short bending warm-up. The running order rotated across repeats. The number of cutbacks and V-cycles can strongly affect ratios. Timings apply to these JavaScript implementations on this machine.</p>
+<p id="machine" class="note"></p>
+</section>
+<footer class="row"><a href="results3d/summary.csv" download>Download summary CSV</a><a href="results3d/paths.csv" download>Download all steps CSV</a><a href="NONLINEAR.md">Model notes</a></footer>
+</main>
+<script>
+const data=/*DATA*/;
+const names={corner:"RC cube check",bend:"RC cantilever",bendFine:"RC cantilever · fine",tie:"RC tie",crush:"RC prism",wall:"Masonry wall",crackedPier:"RC pier"};
+const captions={corner:"100 mm cube with three symmetry planes and equal 1.2 kN point loads in X, Y and Z at the far corner. Eight-point consistency check only. Local maxima under a point force are mesh dependent.",bend:"240 × 40 × 80 mm, clamped at one end. The opposite face moves down 2.5 mm. Bar fractions are 3%, 1% and 1% along X, Y and Z.",
+tie:"200 mm tie with a 100 mm square section and 2% axial bars. The right face moves 0.8 mm in tension.",
+crush:"200 mm prism with a 100 mm square section and 2% axial bars. The right face moves 1.2 mm in compression.",
+wall:"2.4 × 2.0 m wall, 200 mm thick with an 800 × 1000 mm window. The top moves 0.35 mm laterally as compression rises to 80 kN. Isotropic unreinforced masonry with illustrative properties and no explicit joints.",
+crackedPier:"Steel-capped pier with simultaneous X, Y and Z loads of 185, 40 and −600 kN. The chart tracks the maximum nodal displacement."};
+const $=id=>document.getElementById(id),num=(x,n=2)=>x==null?"—":x.toFixed(n);
+const pct=x=>x==null?"—":x>0&&x<.00001?"<0.001%":num(x*100,x>0&&x<.001?3:2)+"%";
+const row=values=>"<tr>"+values.map(x=>"<td>"+x+"</td>").join("")+"</tr>";
+let current=0;
+$("cases").innerHTML=data.map((r,i)=>{
+  const {timing:t,comparison:c,project:p}=r;
+  return row(['<button data-case="'+i+'">'+names[r.key]+(r.timings.grid.length===1?" *":"")+'</button>',r.grid.cells,num(r.grid.meanSamples),num(t.center/1000,3),num(t.auto/1000,3),num(t.grid/1000,3),num(t.fe/1000,3),num(t.speed)+"×",pct(r.baseline.curveError),pct(c.curveError)]);
+}).join("");
+[...$("cases").rows].forEach((tr,i)=>{tr.style.cursor="pointer";tr.onclick=()=>show(i)});
+$("metric").onchange=()=>show(current);
+function show(i){
+  current=i;
+  [...$("cases").rows].forEach((tr,k)=>tr.classList.toggle("active",k===i));
+  const r=data[i],{comparison:c,project:p,grid:g,hex8:f}=r,a=g.stages.at(-1),b=f.stages.at(-1);
+  const unit=p.drive?"kN":"mm",hasBars=!!c.events.yielded;
+  $("name").textContent=names[r.key]+" · "+p.pitch/p.depth+" mm";
+  $("caption").textContent=captions[r.key]||captions.bend;
+  const select=$("metric");
+  for(const o of select.options)o.disabled=!hasBars&&["yielded","maxPlastic"].includes(o.value);
+  if(select.selectedOptions[0].disabled)select.value="response";
+  const k=select.value,scalar=k==="response"||k==="maxOpening"||k==="meanSamples"?1:100;
+  const yTitle=k==="meanSamples"?"Mean samples per nonlinear cell":k==="response"?(p.drive?"Signed reaction (kN)":"Max displacement (mm)"):select.selectedOptions[0].text+" ("+(k==="maxOpening"?"mm":"%")+")";
+  const xTitle=p.drive?"Travel magnitude (mm)":"Applied load (%)",end=p.drive?Math.abs(p.drive.mm):100;
+  $("axis").textContent=yTitle;
+  const values=[...r.center.stages,...g.stages,...f.stages].map(s=>s[k]*scalar);
+  const lo=Math.min(0,...values),hi=Math.max(0,...values)||(lo<0?0:1);
+  const X=x=>76+440*x,Y=y=>12+196*(hi-y)/(hi-lo);
+  const label=(x,y,v,anchor="middle")=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'">'+v+'</text>';
+  let svg="";
+  for(let j=0;j<=4;j++){
+    const y=lo+(hi-lo)*j/4;
+    svg+='<path stroke="#d9e1ec" d="M76 '+Y(y)+'h440"/>'+label(68,Y(y)+4,+y.toPrecision(3),"end")+label(X(j/4),229,+(end*j/4).toPrecision(4));
+  }
+  svg+=label(296,256,xTitle);
+  for(const item of [r.center,g,f]){
+    const color=item===r.center?"#8291a5":item===g?"#125bc1":"#b84511";
+    const pts=item.stages.map(s=>[X(s.factor),Y(s[k]*scalar)]);
+    svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2.8" stroke-dasharray="'+(item===r.center?"3 3":item===g?"none":"7 5")+'" points="'+pts.join(" ")+'"/>';
+    pts.forEach(([x,y],j)=>{
+      const s=item.stages[j];
+      svg+='<circle cx="'+x+'" cy="'+y+'" r="'+(item===g?3.2:2.1)+'" fill="'+color+'"><title>'+(item===r.center?"Original":item===g?"Adaptive":"HEX8")+" at "+pct(s.factor)+" = "+num(s[k]*scalar,5)+'</title></circle>';
+    });
+  }
+  $("plot").innerHTML=svg;
+  $("plot").setAttribute("aria-label",yTitle+" versus "+xTitle);
+  $("stats").innerHTML=[
+    ["Final response ("+unit+")",num(c.finalGrid,3),num(c.finalFE,3)],
+    ["Peak magnitude ("+unit+")",num(c.peakGrid,3),num(c.peakFE,3)],
+    ["Final max opening (mm)",num(a.maxOpening,4),num(b.maxOpening,4)],
+    ["Final max bar strain¹",hasBars?pct(a.maxPlastic):"—",hasBars?pct(b.maxPlastic):"—"],
+    ["Final displacement \u0394",pct(c.finalNodeError),"ref."],
+    ["Accepted increments",g.stages.length-1,f.stages.length-1],
+    ["Failed attempts",g.retries,f.retries],["Total V-cycles",g.cycles,f.cycles]
+  ].map(row).join("");
+  const bracket=v=>v?v.map(x=>+(x*100).toFixed(3)+"%").join(" – "):"None";
+  $("events").innerHTML=Object.entries(c.events).map(([e,v])=>{
+    const name={cracked:"Cracking",crushed:"Crushing",yielded:"Bar yield"}[e];
+    return row(v?[name,bracket(r.center.onset[e]),bracket(g.onset[e]),bracket(f.onset[e]),pct(r.baseline.events[e].grid),pct(v.grid),pct(v.fe),pct(v.overlap)]:[name,...Array(7).fill("—")]);
+  }).join("");
+  $("accuracy").innerHTML=Object.entries(c.events).map(([e,v])=>{
+    if(!v)return "";
+    const old=r.baseline.events[e];
+    const name={cracked:"Cracking",crushed:"Crushing",yielded:"Bar yield"}[e];
+    return row([name,num(old.pathRMS*100,3),num(v.pathRMS*100,3),pct(old.overlap),pct(v.overlap)]);
+  }).join("");
+  const delta=(r.timing.grid/r.timing.auto-1)*100;
+  $("savings").textContent="Adaptive took "+num(Math.abs(delta),1)+"% "+(delta<0?"less":"more")+" time than fixed Auto. At the final step "+a.refinedCells+" cells used more than one point.";
+  $("adaptive").innerHTML=[
+    ["Average points per cell",num(r.auto.meanSamples),num(g.meanSamples)],
+    ["Final material points",r.auto.points,g.points],
+    ["Curve difference vs HEX8",pct(r.fixed.curveError),pct(c.curveError)],
+    ["Time (s)",num(r.timing.auto/1000,3),num(r.timing.grid/1000,3)]
+  ].map(row).join("");
+  const times=xs=>xs.map(t=>num(t,1)).join(", ");
+  $("runs").textContent="¹ Accumulated plastic strain. Individual times in ms · Original "+times(r.timings.center)+" · Auto "+times(r.timings.auto)+" · Adaptive "+times(r.timings.grid)+" · HEX8 "+times(r.timings.hex8)+".";
+  $("machine").textContent=r.machine.cpu+" · "+r.machine.platform+" · Node "+r.machine.node+" · Relative residual below 10⁻⁷ on each accepted step.";
+}
+show(0);
+</script>
+</html>

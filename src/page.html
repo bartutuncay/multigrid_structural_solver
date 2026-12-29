@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multigrid · Frame analysis</title>
+<style>/*CSS*/</style>
+<header>
+  <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+    <path d="M2 11 18 3 34 11 18 19Z" fill="#c7eaff"/><path d="M2 18 18 26 34 18M2 25 18 33 34 25M10 7 26 15M10 15 26 7"/>
+  </svg>
+  <h1>Multigrid</h1><span class="subtitle">2D frame analysis</span>
+  <nav><button id="open">Open project</button><button id="save">Save</button><button id="csv" disabled>Export CSV ↓</button><button id="help">Method</button></nav>
+  <input hidden id="file" type="file" accept=".json">
+</header>
+<main>
+  <aside>
+    <div class="row"><h2>Frame model</h2><button id="reset" class="link">Reset</button></div>
+    <form id="inputs">
+      <label>Material model<select id="law"><option value="mcft1987">RC · MCFT 1987</option><option value="mcft2014">RC · MCFT 2014</option><option value="steel">Steel · Elastic plane stress</option></select></label>
+      <section><h3>Geometry</h3><label>Bay spans (m, comma separated)<input id="spans" required></label><div class="pair" id="geometry"></div></section>
+      <section><h3>Loading</h3><div class="pair" id="loads"></div><small>Fixed bases · Height-weighted shear</small></section>
+      <details><summary>Material properties</summary><div class="pair" id="concrete"></div><div class="pair" id="steel"></div></details>
+      <details id="bars"><summary>Reinforcement</summary><div class="pair" id="reinforcement"></div></details>
+      <section><h3>Solver</h3><div class="pair" id="settings"><label>Cells / depth<select id="depth"><option>2</option><option>4</option><option>8</option><option>16</option></select></label></div></section>
+      <button id="run" type="submit">Run analysis</button>
+    </form>
+    <p id="message" role="status"></p>
+  </aside>
+  <article>
+    <div class="row title"><h2 id="case">Frame response</h2><span id="status" role="status">Preparing</span></div>
+    <div id="stats"></div>
+    <p id="limits" hidden></p>
+    <div class="panes">
+      <section id="map">
+        <div class="row tools"><select id="field" aria-label="Display field"></select>
+          <label><input type="checkbox" id="mesh" checked> Grid</label>
+          <label><input type="checkbox" id="warp"> Deform</label>
+        </div>
+        <div id="plot"><canvas id="frame" aria-label="Frame contour plot. Click a cell to inspect its values."></canvas></div>
+        <div id="legend"></div>
+        <div id="path">
+          <div class="row"><strong id="stage">Lateral load</strong><span id="step"></span></div>
+          <div class="row"><button id="prev" aria-label="Previous step">‹</button><input id="slider" type="range" min="0" max="0" value="0" aria-label="Load step"><button id="next" aria-label="Next step">›</button></div>
+        </div>
+      </section>
+      <div class="stack">
+        <section><h3>Base shear vs roof shift</h3><div id="curve"></div></section>
+        <section><div class="row"><h3>Cell inspector</h3><button class="link" id="peak">Peak |value|</button></div><div id="probe">Select a grid cell</div></section>
+        <section><h3>Equilibrium</h3><div id="diagnostics"></div></section>
+      </div>
+    </div>
+    <footer>Finite differences · Geometric multigrid &nbsp; / &nbsp; Research prototype. Check grid sensitivity before interpreting local fields.</footer>
+  </article>
+</main>
+<dialog id="method">
+  <form method="dialog"><button style="float:right">Close</button></form>
+  <h2>Analysis method</h2>
+  <p>This grid-based alternative to a frame finite-element workflow balances in-plane tractions on control volumes. Geometric multigrid V-cycles accelerate the conjugate gradient corrections. An alternating displacement penalty stabilizes the centred differences.</p>
+  <p>All bases are clamped. Floor weight acts at joints by tributary length. Lateral forces follow the same shares and increase with storey height. Roof shift is the mean top-edge horizontal movement since gravity. The colour map and exaggerated shape use total values including gravity.</p>
+  <p>Reinforced concrete uses MembCheck MCFT with smeared reinforcement. Openings are estimates. A zero tensile input uses the preset default. Steel uses solid rectangular sections with linear plane stress. Its von Mises ratio is an elastic indicator, with no yielding or redistribution.</p>
+  <p>Only converged stages are shown. Try 4 and 8 cells through the depth and compare. Local maxima can change sharply near corners. Small displacements, monotonic loads, no buckling or second-order effects. This prototype does not establish design safety or capacity.</p>
+  <p>Open accepts Multigrid projects and ConcreteFrame v5 single frames with manual shear and explicit bar layouts. Imports use full signed input shear, height loading and the available MCFT preset (1987 by default). Other study and seismic settings are omitted.</p>
+  <p>MembCheck material routines © 2026 bartutuncay, MPL 2.0. <button id="license">License and notice</button> <button id="source">Material source</button></p>
+</dialog>
+<script id="engine" type="text/plain">/*ENGINE*/</script>
+<script>/*APP*/</script>
+</html>

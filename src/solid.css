@@ -1,0 +1,34 @@
+#view,#tools{flex-wrap:wrap}
+#tools{padding-bottom:12px}
+#fit{margin-left:auto}
+#tools button{padding:6px 9px}
+#view{gap:10px}
+#view label{font-size:12px}
+#plot{background:radial-gradient(#d5dfec .7px,transparent 1px) center/16px 16px,linear-gradient(#fcfdff,#f4f7fb)}
+#map{cursor:grab}
+#map:active{cursor:grabbing}
+#history small{display:block;text-align:center;margin-top:10px}
+#slice{font-size:12px;color:var(--muted)}
+#action{margin-top:10px}
+#mode{grid-template-columns:2fr 1fr}
+#stage{flex:1;padding:0}
+#path{margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+#path .row+.row{margin-top:6px}
+#counts{font-size:12px;color:var(--muted)}
+#chart svg{max-height:120px}
+#chart strong{display:block;font-size:12px;margin-top:12px}
+#chart circle{cursor:pointer}
+.condition.motion i{background:#923dca}
+#locks{display:flex;gap:15px;margin-top:10px}
+aside section{padding:14px 17px}
+aside section>.row:has(#apply),aside section>.row:has(#resize){margin-top:9px}
+aside section>.row label,#locks label{display:flex;align-items:center;gap:5px}
+#apply{color:var(--blue);padding:6px 9px}
+#instruction{display:block;margin-top:6px}
+#conditions .condition>button:first-of-type{flex:1;text-align:left;font-size:12px;color:#172d47;padding:0 3px}
+#balance dd,#probe dd{overflow-wrap:anywhere}
+#probe small{font-size:11px}
+#response b{margin-top:9px}
+#extrusion .row{margin-top:18px}
+#extrusion input{width:85px;margin:14px 6px}
+@media(max-width:750px){.work{min-height:580px}#plot{min-height:315px}#view{flex-wrap:wrap}#field{max-width:100%}#tools button{font-size:11px;padding:6px}#run{padding:8px}header{gap:6px}}

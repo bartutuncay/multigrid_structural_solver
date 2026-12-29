@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multigrid · Plane stress</title>
+<style>/*CSS*/</style>
+<header>
+  <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="#164bce" stroke-width="2.2" aria-hidden="true">
+    <path d="M2 11 18 3 34 11 18 19Z" fill="#c9e1ff"/><path d="M2 18 18 26 34 18M2 25 18 33 34 25M10 7 26 15M10 15 26 7"/>
+  </svg>
+  <h1>Multigrid</h1><div class="modes"><b>2D</b><a href="solid.html" target="_blank" rel="noopener">3D solids</a></div>
+  <nav><button id="help">Method</button><button id="open">Open</button><button id="save">Save</button><button id="export" disabled>Export CSV ↓</button></nav>
+  <button class="primary" id="run">▶ &nbsp; Solve</button><input hidden id="file" type="file" accept=".json">
+</header>
+<main>
+<aside>
+  <section>
+    <h2>Domain</h2>
+    <select id="preset" aria-label="Start a new project"><option value="">New model…</option><option value="blank">Blank grid</option><option value="wall">RC wall with opening</option><option value="plate">Perforated steel plate</option><option value="bracket">Steel bracket</option><option value="beam">RC beam with steel pad</option></select>
+    <div class="three">
+      <label>Columns<input id="nx" type="number" min="1" max="64"></label>
+      <label>Rows<input id="ny" type="number" min="1" max="64"></label>
+      <label>Tile mm<input id="pitch" type="number" min=".1" step="any"></label>
+    </div>
+    <div class="row"><small id="size"></small><button id="resize" class="link">Apply size</button></div>
+  </section>
+  <section>
+    <div class="row"><h2>Materials</h2><button id="add" class="link">+ Add</button></div>
+    <div id="palette"></div>
+    <details id="props"><summary>Material properties</summary>
+      <label>Constitutive law<select id="law"><option value="mcft1987">Concrete · MCFT 1987</option><option value="mcft2014">Concrete · MCFT 2014</option><option value="steel">Steel · Elastic</option></select></label>
+      <div class="two" id="matFields"></div>
+    </details>
+  </section>
+  <section>
+    <h2>Supports &amp; loads</h2>
+    <div id="conditions"></div>
+    <small>Coordinates in tiles from lower left.<br>Forces are totals in kN. +Y points up.</small>
+  </section>
+  <section>
+    <h2>Analysis</h2>
+    <div class="two">
+      <label>Cells per tile<select id="depth"><option value="2">2 × 2</option><option value="4">4 × 4</option><option value="8">8 × 8</option><option value="16">16 × 16</option></select></label>
+      <label>Load steps<input id="steps" min="1" max="60" type="number"></label>
+    </div>
+  </section>
+</aside>
+<article>
+  <div class="row heading"><h2 id="title">Plane stress model</h2><span id="state" role="status"></span></div>
+  <p id="alert" hidden role="alert"></p>
+  <section class="work">
+    <div id="tools">
+      <button data-tool="inspect">Inspect</button><button data-tool="draw">Draw</button><button data-tool="erase">Erase</button><button data-tool="support">Support</button><button data-tool="load">Load</button>
+      <button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+    </div>
+    <div id="context">
+      <span id="hint"></span>
+      <select id="axis" aria-label="Restrain directions" hidden><option value="xy">Lock X + Y</option><option value="y">Lock Y</option><option value="x">Lock X</option></select>
+      <div id="force" hidden><label>Fx <input id="fx" type="number" value="0"></label><label>Fy <input id="fy" type="number" value="-100"></label> kN</div>
+    </div>
+    <div id="view" class="row">
+      <select id="field" aria-label="Contour field"></select>
+      <label><input id="lines" type="checkbox"> Grid</label>
+      <label><input id="warp" type="checkbox"> Deform</label>
+    </div>
+    <div id="plot"><canvas id="map" aria-label="Interactive plane stress domain"></canvas><span id="coord"></span></div>
+    <div id="scale"></div>
+    <div id="history">
+      <div class="row"><strong id="factor">Load path</strong><span id="counter"></span></div>
+      <div class="row"><button id="prev" aria-label="Previous step">‹</button><input id="slider" type="range" aria-label="Load step" min="0" max="0" value="0"><button id="next" aria-label="Next step">›</button></div>
+    </div>
+  </section>
+  <footer>2D finite differences · Geometric multigrid · Small displacements · Research use</footer>
+</article>
+<aside class="right">
+  <section><h2>Response</h2><div id="response"></div><div id="chart"></div></section>
+  <section><div class="row"><h2>Inspector</h2><button id="peak" class="link">Peak |value|</button></div><div id="probe"></div></section>
+  <section><h2>Equilibrium</h2><div id="balance"></div></section>
+</aside>
+</main>
+<dialog id="method">
+  <form method="dialog"><button style="float:right">Close</button></form>
+  <h2>Modelling in Multigrid</h2>
+  <p>Choose Blank grid or start from an example. Set the tile size in mm and apply it. Draw rectangular regions by dragging between tiles. Use Erase to cut openings. Materials share motion across interfaces. The solid must connect along edges.</p>
+  <p>Select Support or Load and click a grid intersection for a point. Drag along a row or column for a line. Each load is the total force over its line. All loads ramp together. Restrain both translations and rotation. Use Undo to reverse an edit.</p>
+  <p>Each tile is subdivided for analysis. The solver balances tractions using centred differences with an alternating displacement penalty. Geometric multigrid V-cycles precondition conjugate gradients. RC uses iterated MCFT secants, smeared reinforcement and estimated crack widths. A zero tensile strength selects the preset. Steel remains elastic at and beyond yield.</p>
+  <p>Inspect cell averages and southwest node displacements. The response plot tracks the largest nodal movement, whose location can change. Colours rescale by step. The CSV contains the path and the current cell and node tables, including reactions. Positive X points right. Tension is positive.</p>
+  <p>Study grid sensitivity. Point loads, supports and sharp corners can produce strongly grid-dependent stresses. Shapes follow tile boundaries. Refining cells preserves a stepped boundary. No buckling, bending out of plane, cyclic effects or design checks. A failed solve does not establish collapse.</p>
+  <p>MembCheck material laws © 2026 bartutuncay, MPL 2.0. <button id="license">License</button> <button id="source">Source</button></p>
+</dialog>
+<script id="engine" type="text/plain">/*ENGINE*/</script>
+<script>/*APP*/</script>
+</html>

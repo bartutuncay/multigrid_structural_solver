@@ -1,0 +1,2168 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multigrid · 3D solids</title>
+<style>*{box-sizing:border-box}
+:root{font:14px "Segoe UI",sans-serif;background:#f1f4f8;color:#172d47;--muted:#576b80;--line:#dae2eb;--blue:#164fc9;font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+header,nav,.row,#tools,#context,#force,#force label,#view label{display:flex;align-items:center;gap:9px}
+header{padding:13px 22px;border-bottom:1px solid var(--line);background:white}
+h1{font-size:21px;letter-spacing:-.7px}
+h2{font-size:15px;letter-spacing:-.25px}
+.sub{padding-left:16px;margin-left:8px;border-left:1px solid var(--line);color:var(--muted)}
+.modes{display:flex;align-items:center;margin-left:10px;border-radius:7px;background:#eef3f9;padding:3px;font-size:13px}
+.modes a,.modes b{padding:5px 10px;border-radius:5px;text-decoration:none;color:var(--muted)}
+.modes b{background:white;color:var(--blue);box-shadow:0 1px 3px #1529441a}
+.modes a:hover{color:var(--blue)}
+@media(max-width:860px){.modes{margin:0;font-size:12px}.modes a,.modes b{padding:4px 6px}}
+nav,#undo{margin-left:auto}
+button,input,select{font:inherit;font-size:13px;color:inherit;min-width:0;padding:8px 10px;border:1px solid #cbd6e3;background:white;border-radius:6px}
+button,select,summary{cursor:pointer}
+button,summary{font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled),button.active{border-color:#719dee;background:#edf4ff;color:var(--blue)}
+button.primary,button.primary:hover{background:var(--blue);color:white;padding:9px 24px;border-color:var(--blue)}
+button.link{background:transparent;border:none;color:var(--blue);padding:3px;font-size:12px}
+:focus-visible{outline:2px solid #3a80ff;outline-offset:1px}
+main{display:grid;grid-template-columns:264px minmax(0,1fr) 253px;min-height:calc(100vh - 64px)}
+aside{background:white;border-right:1px solid var(--line)}
+aside.right{border-right:0;border-left:1px solid var(--line)}
+aside section{padding:17px 19px;border-bottom:1px solid var(--line)}
+aside label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+aside input,aside select{width:100%;padding:7px 8px;color:#172d47}
+.row{justify-content:space-between}
+.three,.two{display:grid;gap:9px;margin:11px 0 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#preset{margin-top:11px}
+.three+.row{margin-top:7px}
+small,footer,#counter,#coord,#context{font-size:12px;color:var(--muted);line-height:1.5}
+#palette{display:grid;gap:5px;margin:10px 0}
+#palette button{text-align:left;display:flex;align-items:center;gap:9px;font-size:12px;font-weight:500;padding:8px}
+#palette i,.key i{display:inline-block;height:12px;width:12px;border-radius:3px}
+#palette small{margin-left:auto;font-size:11px}
+summary{font-size:13px;padding:5px 0}
+details label{margin-top:8px}
+#matFields label{margin:0}
+#conditions{margin:7px 0;max-height:205px;overflow:auto}
+.condition{padding:7px 0;font-size:12px;display:flex;align-items:center;gap:6px}
+.condition strong{font-weight:600}
+.condition small{display:block}
+.condition i{width:3px;height:29px;border-radius:3px;background:#0a927d}
+.condition.load i{background:#e36c2f}
+.condition button{margin-left:auto;padding:1px 6px;border:0;font-size:17px;color:#687a90}
+article{min-width:0;padding:20px 22px;display:flex;flex-direction:column}
+.heading{margin-bottom:14px}
+.heading h2{font-size:19px}
+#state{border-radius:20px;padding:5px 11px;font-size:12px;font-weight:600;background:#e2eaf5;color:#375577}
+#state.ok{background:#d6f1e8;color:#12634c}
+#alert{background:#fff0d6;padding:10px 14px;margin:0 0 12px;color:#8b4b08;font-size:13px;border-radius:7px}
+.work{background:white;border:1px solid var(--line);border-radius:9px;overflow:hidden;display:flex;flex-direction:column;min-height:620px;height:calc(100vh - 175px);max-height:1200px}
+#tools{gap:5px;flex-wrap:wrap;padding:13px 15px 6px}
+#tools button{font-size:12px;padding:7px 10px}
+#tools button.active{background:#1b54c9;color:white;border-color:#1b54c9}
+#context{padding:2px 16px 10px;min-height:41px;flex-wrap:wrap}
+#force input{width:67px}
+#context select,#force input{padding:4px 6px}
+#view{background:#f9fafc;padding:9px 16px;border-block:1px solid var(--line);justify-content:flex-start;gap:16px}
+#field{margin-right:auto;font-weight:600;padding:6px 8px;max-width:55%}
+#view label{gap:5px;font-size:13px}
+input[type=checkbox],input[type=range]{margin:0;accent-color:var(--blue);cursor:pointer}
+#plot{position:relative;flex:1;min-height:280px;background:radial-gradient(#dce4ed .65px,transparent 1px) center/15px 15px}
+#coord{position:absolute;left:12px;bottom:3px;pointer-events:none}
+canvas{width:100%;height:100%;position:absolute;cursor:crosshair;touch-action:none}
+#scale{padding:10px 12%;font-size:11px;color:var(--muted);text-align:center}
+#scale .bar{height:9px;border-radius:4px;margin-bottom:4px}
+.key{display:inline-flex;align-items:center;gap:5px;margin:4px 8px}
+#history{border-top:1px solid var(--line);padding:12px 17px;font-size:13px}
+#history .row+.row{margin-top:7px}
+#history button{padding:0 9px;font-size:18px}
+#slider{flex:1;padding:0}
+footer{margin-top:10px}
+dl{margin:11px 0 0;display:grid;grid-template-columns:1fr auto;gap:8px;font-size:12px}
+dt{color:var(--muted)}
+dd{font-weight:600;text-align:right;margin:0}
+#probe strong,#response strong{display:block;margin-top:11px;font-size:13px;color:var(--blue)}
+#response b{display:block;font-size:24px;letter-spacing:-.6px;margin:12px 0 0}
+#chart svg{width:100%;display:block;margin-top:10px}
+#chart text{fill:var(--muted);font-size:11px}
+.right small{display:block;margin-top:9px}
+dialog{max-width:min(570px,95vw);border:0;border-radius:12px;padding:24px;line-height:1.55;color:inherit}
+dialog::backdrop{background:#0a233d66}
+dialog p{margin-top:12px}
+@media(max-width:1100px){
+ main{grid-template-columns:242px minmax(0,1fr)}
+ article{padding:16px}
+ .right{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr)}
+ aside section{padding:14px}
+}
+@media(max-width:750px){
+ header,nav{flex-wrap:wrap;gap:6px}
+ header{padding:10px 13px}
+ .sub{display:none}
+ nav{order:3;width:100%}
+ nav button{flex:1;font-size:12px;padding:7px 4px}
+ #run{margin-left:auto}
+ main{display:flex;flex-direction:column}
+ article{order:-1;padding:11px}
+ .right{display:block}
+ #tools{padding:9px 8px 4px}
+ #tools button{padding:6px;font-size:11px}
+ #view{padding:7px;gap:9px}
+ #view label{font-size:12px}
+ #scale{padding:10px 6%}
+ .work{height:auto;min-height:600px}
+ #plot{min-height:315px}
+ #chart{max-width:240px}
+}
+
+#view,#tools{flex-wrap:wrap}
+#tools{padding-bottom:12px}
+#fit{margin-left:auto}
+#tools button{padding:6px 9px}
+#view{gap:10px}
+#view label{font-size:12px}
+#plot{background:radial-gradient(#d5dfec .7px,transparent 1px) center/16px 16px,linear-gradient(#fcfdff,#f4f7fb)}
+#map{cursor:grab}
+#map:active{cursor:grabbing}
+#history small{display:block;text-align:center;margin-top:10px}
+#slice{font-size:12px;color:var(--muted)}
+#action{margin-top:10px}
+#mode{grid-template-columns:2fr 1fr}
+#stage{flex:1;padding:0}
+#path{margin-bottom:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
+#path .row+.row{margin-top:6px}
+#counts{font-size:12px;color:var(--muted)}
+#chart svg{max-height:120px}
+#chart strong{display:block;font-size:12px;margin-top:12px}
+#chart circle{cursor:pointer}
+.condition.motion i{background:#923dca}
+#locks{display:flex;gap:15px;margin-top:10px}
+aside section{padding:14px 17px}
+aside section>.row:has(#apply),aside section>.row:has(#resize){margin-top:9px}
+aside section>.row label,#locks label{display:flex;align-items:center;gap:5px}
+#apply{color:var(--blue);padding:6px 9px}
+#instruction{display:block;margin-top:6px}
+#conditions .condition>button:first-of-type{flex:1;text-align:left;font-size:12px;color:#172d47;padding:0 3px}
+#balance dd,#probe dd{overflow-wrap:anywhere}
+#probe small{font-size:11px}
+#response b{margin-top:9px}
+#extrusion .row{margin-top:18px}
+#extrusion input{width:85px;margin:14px 6px}
+@media(max-width:750px){.work{min-height:580px}#plot{min-height:315px}#view{flex-wrap:wrap}#field{max-width:100%}#tools button{font-size:11px;padding:6px}#run{padding:8px}header{gap:6px}}
+</style>
+<header>
+  <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="#164bce" stroke-width="2.2" aria-hidden="true">
+    <path d="M2 11 18 3 34 11 18 19Z" fill="#c9e1ff"/><path d="M2 18 18 26 34 18M2 25 18 33 34 25M10 7 26 15 26 23M10 15 26 7"/>
+  </svg>
+  <h1>Multigrid</h1><div class="modes"><a href="index.html" target="_blank" rel="noopener">2D</a><b>3D solids</b><a href="benchmark3d.html" target="_blank" rel="noopener">Benchmark</a></div>
+  <nav><button id="help">Method</button><button id="open">Open</button><button id="save">Save</button><button id="export" disabled>Export CSV ↓</button></nav>
+  <button class="primary" id="run">▶ &nbsp; Solve</button><input hidden id="file" type="file" accept=".json,.stl">
+</header>
+<main>
+<aside>
+  <section>
+    <div class="row"><h2>Volume</h2><button id="undo" class="link">↶ Undo</button></div>
+    <select id="preset" aria-label="New model"><option value="">New model…</option><option value="blank">Blank volume</option>
+      <optgroup label="Nonlinear RC"><option value="crackedPier">Pier · lateral cracking</option><option value="tie">Tie · cracking and yield</option><option value="crush">Prism · crushing</option><option value="bend">Cantilever · bending</option><option value="corner">Cube symmetry check</option></optgroup>
+      <optgroup label="Nonlinear masonry"><option value="wall">Wall with window</option></optgroup>
+      <optgroup label="Elastic"><option value="bracket">Steel bracket</option><option value="pier">RC pier with steel cap</option><option value="torsion">Steel bar in torsion</option></optgroup></select>
+    <div class="two" id="mode"><label>Analysis<select id="analysis"><option value="elastic">Elastic</option><option value="nonlinear">Nonlinear</option></select></label>
+      <label>Steps<input type="number" id="steps" min="1" max="100"></label></div>
+    <label id="samplingRow">Nonlinear sampling<select id="sampling"><option value="adaptive">Adaptive per cell</option><option value="auto">Auto (1, 4 or 8 points)</option><option value="full">Full (8 points)</option><option value="center">Original (1 point)</option></select></label>
+    <div class="three">
+      <label>X count<input id="nx" type="number"></label><label>Y count<input id="ny" type="number"></label><label>Z count<input id="nz" type="number"></label>
+    </div>
+    <div class="two">
+      <label>Voxel mm<input id="pitch" type="number" step="any"></label>
+      <label>Cells / voxel<select id="depth"><option value="2">2 × 2 × 2</option><option value="4">4 × 4 × 4</option><option value="8">8 × 8 × 8</option></select></label>
+    </div>
+    <div class="row"><small id="size"></small><button id="resize" class="link">Apply</button></div>
+  </section>
+  <section>
+    <div class="row"><h2>Materials</h2><button id="add" class="link">+ Add</button></div>
+    <div id="palette"></div>
+    <details id="props"><summary>Material properties</summary>
+      <label>Material<select id="law"><option value="steel">Elastic steel</option><option value="rc">Reinforced concrete</option><option value="masonry">Masonry</option></select></label>
+      <small id="masonryNote" hidden>Unreinforced, isotropic continuum. Illustrative properties. No individual units or joints.</small>
+      <div class="two" id="matFields"></div>
+    </details>
+  </section>
+  <section>
+    <h2>Model editor</h2>
+    <select id="action" aria-label="Editing tool"><option value="fill">Fill box</option><option value="erase">Cut box</option><option value="fix">Add support</option><option value="load">Add load</option><option id="moveOption" value="move">Prescribe displacement</option></select>
+    <div class="three" id="limits"></div>
+    <div id="locks" hidden><label><input type="checkbox" checked id="lockx"> X</label><label><input type="checkbox" checked id="locky"> Y</label><label><input type="checkbox" checked id="lockz"> Z</label></div>
+    <div id="vector" class="three" hidden>
+      <label>Fx kN<input id="fx" type="number" value="0"></label><label>Fy kN<input id="fy" type="number" value="0"></label><label>Fz kN<input id="fz" type="number" value="-10"></label>
+    </div>
+    <div id="motion" class="two" hidden>
+      <label>Axis<select id="driveAxis"><option value="x">X</option><option value="y">Y</option><option value="z">Z</option></select></label>
+      <label>Travel (mm)<input id="travel" type="number" step="any" value="-1"></label>
+    </div>
+    <div class="row"><label><input type="checkbox" id="preview"> Preview</label><button id="apply">Apply box</button></div>
+    <small id="instruction"></small>
+  </section>
+  <section><h2>Supports &amp; loads</h2><div id="conditions"></div><small>Click a condition to edit it.</small></section>
+</aside>
+<article>
+  <div class="row heading"><h2 id="title">3D solid</h2><span id="state" role="status"></span></div>
+  <p id="alert" hidden role="alert"></p>
+  <section class="work">
+    <div id="tools">
+      <button data-view="iso">Isometric</button><button data-view="front">Front</button>
+      <button data-view="side">Side</button><button data-view="top">Top</button>
+      <button id="fit">Fit</button>
+    </div>
+    <div id="view" class="row">
+      <select id="field" aria-label="Contour field"></select>
+      <label><input id="lines" type="checkbox"> Grid</label>
+      <label><input id="warp" type="checkbox"> Deform</label>
+      <label><input id="bc" type="checkbox" checked> Loads &amp; supports</label>
+    </div>
+    <div id="plot"><canvas id="map" aria-label="3D solid. Drag to rotate, scroll to zoom, click to inspect."></canvas><span id="coord"></span></div>
+    <div id="scale"></div>
+    <div id="history">
+      <div id="path" hidden>
+        <div class="row"><strong id="pathLabel"></strong><span id="counts"></span></div>
+        <div class="row"><button id="previous" aria-label="Previous stage">‹</button><input type="range" id="stage" min="0" aria-label="Accepted load stage"><button id="next" aria-label="Next stage">›</button></div>
+      </div>
+      <div class="row">
+        <select id="cut" aria-label="Section axis"><option value="">Full volume</option><option value="x">Cut X</option><option value="y">Cut Y</option><option value="z">Cut Z</option></select>
+        <input id="slider" type="range" aria-label="Section position" min="1" max="2" value="2" disabled>
+        <span id="slice"></span>
+      </div>
+      <small>Drag to orbit · Wheel to zoom · Shift + drag to pan · Click a face to inspect</small>
+    </div>
+  </section>
+  <footer>3D solids · Geometric multigrid · Small displacements · Research use</footer>
+</article>
+<aside class="right">
+  <section><h2>Response</h2><div id="response"></div><div id="chart"></div></section>
+  <section><div class="row"><h2>Cell inspector</h2><button class="link" id="peak">Peak |value|</button></div><div id="probe"></div></section>
+  <section><h2>Equilibrium</h2><div id="balance"></div></section>
+</aside>
+</main>
+<dialog id="method">
+  <form method="dialog"><button style="float:right">Close</button></form>
+  <h2>3D solid analysis</h2>
+  <p>Start with a preset or a blank volume. Set the counts and voxel size, then Apply. Use opposite corners in grid coordinates, measured from (0,0,0). For example, (0,0,0) to (6,2,3) fills 36 voxels. Select a material to fill with, or cut a box. Solids must connect through faces.</p>
+  <p>Use the same corner inputs for force and restraint patches. Fix one coordinate for a rectangle, two for a line, or all three for a point. Forces are total kN, distributed over the patch. All six rigid motions must be restrained. Green markers show restraints, orange arrows show loads.</p>
+  <p>The solver computes all three displacement components, three normal stresses and three shear stresses. It balances internal forces using a multigrid solver. The nonlinear mode samples strain variations inside each cell. Section cuts hide cells beyond a coordinate. Reactions and response maxima refer to the whole volume. Load and support markers stay at the input locations.</p>
+  <p>Elastic mode uses an uncracked matrix. Nonlinear mode ramps all loads and an optional prescribed displacement together. To trace declining resistance, use Prescribe displacement on a free patch and select a signed travel in mm. Violet arrows mark the prescribed motion. Green marks supports. Separate steel regions remain elastic.</p>
+  <p>Adaptive checks each cell at every trial. It uses one point while an elastic bound is satisfied, then uses Auto’s richer rule when needed. Irreversible history is retained. Select Material samples to see the distribution. Auto chooses sampling axes once from variation in the initial elastic strain. Use Full to check strongly localized or changing deformation. Original reproduces the previous centred scheme. Event fractions measure affected volume within each cell. Stresses are cell averages. Damage, opening, bar stress and plastic strain show local extremes.</p>
+  <p>The RC model degrades the tensile and compressive parts of effective concrete stress independently. Tension softens after cracking. Compression softens after peak strength. Gf and Gc control the softening energy. Bonded bars in X, Y and Z yield with linear hardening. Cell counts record past cracking, post-peak crushing and plastic bar strain. Opening is a smeared estimate. Check grid and step sensitivity.</p>
+  <p>Masonry uses the same matrix damage law without reinforcement. The wall preset ramps vertical load and lateral motion together. The example properties are illustrative. Individual units, bed joints, joint sliding and directional strength are omitted.</p>
+  <p>Only equilibrated steps are available. The plotted path uses absolute reaction versus travel for prescribed motion, or percentage load versus maximum nodal movement. A partial path indicates solver failure or a storage limit. This research model omits confinement enhancement, explicit cracks, bond slip, cyclic degradation and buckling. It cannot establish structural capacity.</p>
+  <p>Open accepts STL meshes, 3D projects or a 2D domain JSON for uniform extrusion. Review the conversion assumptions before solving. Use the 2D application for in-plane nonlinear MCFT analysis.</p>
+</dialog>
+<dialog id="meshImport">
+  <h2>Import a closed STL</h2>
+  <p>Set the source units and voxel pitch. The grid approximates the solid at voxel centres. Inspect small features before adding supports and loads.</p>
+  <div class="two">
+    <label>mm per source unit<input id="meshScale" type="number" value="1" min="0" step="any"></label>
+    <label>Voxel pitch (mm)<input id="meshPitch" type="number" min="0.1" step="any" placeholder="Automatic"></label>
+  </div>
+  <label>Material<select id="meshLaw"><option value="steel">Elastic steel</option><option value="rc">Reinforced concrete</option><option value="masonry">Masonry</option></select></label>
+  <p id="meshError" role="alert"></p>
+  <div class="row"><button id="meshCancel">Cancel</button><button class="primary" id="meshApply">Import STL</button></div>
+</dialog>
+<dialog id="extrusion">
+  <h2>Extrude a 2D model</h2>
+  <p>The original XY drawing uses <span id="fromPitch"></span> mm tiles. Choose a uniform thickness in whole layers. This replaces the 2D region thicknesses.</p>
+  <label>Z layers <input type="number" id="layers" min="1" max="32" value="1"></label>
+  <p>In-plane forces are spread through the thickness. All original supports also lock Z. RC becomes uncracked elastic with ν = 0.2, zero Z bars and an estimated tensile strength of 0.332√f′c when unspecified. Subdivision starts at 2 per axis.</p>
+  <div class="row"><button id="back">Cancel</button><button class="primary" id="convert">Extrude</button></div>
+</dialog>
+<script id="engine" type="text/plain">"use strict";
+
+const zeros=n=>new Float64Array(n);
+function dot(x,y) {
+  let s=0;
+  for(let i=0;i<x.length;i++) s+=x[i]*y[i];
+  return s;
+}
+function axpy(x,a,y) {
+  for(let i=0;i<x.length;i++) x[i]+=a*y[i];
+}
+
+function sparse(size) {
+  return Array.from({length:size},()=>new Map());
+}
+function addEntry(row,j,a) {
+  row.set(j,(row.get(j)||0)+a);
+}
+
+// The reference operator is the small-strain force stencil. Fixed support
+// rows are empty. Restriction and interpolation omit fixed components.
+function reference(g,t) {
+  const rows=sparse(g.size);
+  for(const c of g.cells) {
+    const [a,b,d,e,f,h]=c.mat.D;
+    for(let i=0;i<4;i++) {
+      const I=2*c.v[i];
+      if(g.nodes[I/2].fixed) continue;
+      const x=(i===0||i===3?-1:1)/(2*c.dx),y=(i<2?-1:1)/(2*c.dy);
+      const V=c.dx*c.dy*(c.mat.thickness??t);
+      for(let j=0;j<4;j++) {
+        const J=2*c.v[j];
+        if(g.nodes[J/2].fixed) continue;
+        const X=(j===0||j===3?-1:1)/(2*c.dx),Y=(j<2?-1:1)/(2*c.dy);
+        const q=((i+j)%2?-1:1)*c.penalty;
+        addEntry(rows[I],J,V*(x*(a*X+d*Y)+y*(d*X+h*Y))+q);
+        addEntry(rows[I],J+1,V*(x*(b*Y+d*X)+y*(f*Y+h*X)));
+        addEntry(rows[I+1],J,V*(y*(b*X+f*Y)+x*(d*X+h*Y)));
+        addEntry(rows[I+1],J+1,V*(y*(e*Y+f*X)+x*(f*Y+h*X))+q);
+      }
+    }
+  }
+  for(let i=0;i<rows.length;i++){
+    if(g.locked[i]) rows[i].clear();
+    else for(const j of rows[i].keys()) if(g.locked[j]) rows[i].delete(j);
+  }
+  return rows;
+}
+
+function galerkin(rows,fine,coarse) {
+  const out=sparse(coarse.size);
+  for(let i=0;i<rows.length;i++){
+    const left=fine.transfer[i>>1];
+    for(const [j,a] of rows[i]) {
+      const right=fine.transfer[j>>1], v=a/(left.length*right.length);
+      if(!v) continue;
+      for(const l of left) if(!coarse.locked[2*l+(i&1)])
+        for(const r of right) if(!coarse.locked[2*r+(j&1)])
+          addEntry(out[2*l+(i&1)],2*r+(j&1),v);
+    }
+  }
+  return out;
+}
+
+// Choose the narrower band from two coordinate orderings.
+function bottomSolver(rows,g) {
+  let order,w=Infinity;
+  const components=g.components||2;
+  const orders=components===3?["xyz","xzy","yxz","yzx","zxy","zyx"]:["xy","yx"];
+  for(const [a,b,c] of orders){
+    const ids=g.nodes.map((_,i)=>i)
+      .sort((i,j)=>g.nodes[i][a]-g.nodes[j][a]||g.nodes[i][b]-g.nodes[j][b]||(c?g.nodes[i][c]-g.nodes[j][c]:0))
+      .flatMap(i=>components===3?[3*i,3*i+1,3*i+2]:[2*i,2*i+1]).filter(i=>!g.locked[i]);
+    const index=new Int32Array(g.size);
+    ids.forEach((v,i)=>index[v]=i);
+    let width=1;
+    ids.forEach((v,i)=>{for(const j of rows[v].keys()) width=Math.max(width,i-index[j]+1)});
+    if(width<w){w=width;order=ids}
+  }
+  const n=order.length;
+  const L=zeros(w*n);
+  for(let i=0;i<n;i++){
+    const lo=Math.max(0,i-w+1);
+    for(let j=lo;j<=i;j++){
+      let a=rows[order[i]].get(order[j])||0;
+      for(let k=lo;k<j;k++) a-=L[i*w+i-k]*L[j*w+j-k];
+      if(i===j && !(a>0)) throw Error("Singular coarse grid. Check geometry and restraints.");
+      L[i*w+i-j]=i===j?Math.sqrt(a):a/L[j*w];
+    }
+  }
+  return (b,x)=>{
+    for(let i=0;i<n;i++){
+      let a=b[order[i]];
+      for(let j=Math.max(0,i-w+1);j<i;j++) a-=L[i*w+i-j]*x[order[j]];
+      x[order[i]]=a/L[i*w];
+    }
+    for(let i=n-1;i>=0;i--){
+      let a=x[order[i]];
+      for(let j=i+1;j<Math.min(n,i+w);j++) a-=L[j*w+j-i]*x[order[j]];
+      x[order[i]]=a/L[i*w];
+    }
+  };
+}
+
+function compressRows(rows,size) {
+  const start=new Int32Array(size+1),diag=zeros(size);
+  const col=[],val=[];
+  rows.forEach((row,i)=>{
+    diag[i]=row.size?1/row.get(i):0;
+    for(const [j,a] of row) if(i!==j&&a){col.push(j);val.push(a)}
+    start[i+1]=col.length;
+  });
+  return {start,diag,J:Int32Array.from(col),A:Float64Array.from(val)};
+}
+
+function cycle(levels,t,levelMatrix) {
+  const components=levels[0].components||2;
+  function setup(k,rows) {
+    const g=levels[k];
+    if(k===levels.length-1) return bottomSolver(rows,g);
+    const coarse=levels[k+1], bc=zeros(coarse.size),xc=zeros(coarse.size);
+    const next=setup(k+1,levelMatrix?levelMatrix(coarse):galerkin(rows,g,coarse));
+    const {start,diag,J,A}=rows.start?rows:compressRows(rows,g.size);
+    function sweep(b,x,dir){
+      for(let i=dir===1?0:g.size-1;i>=0&&i<g.size;i+=dir){
+        let sum=b[i];
+        for(let j=start[i];j<start[i+1];j++) sum-=A[j]*x[J[j]];
+        x[i]=sum*diag[i];
+      }
+    }
+    return (b,x)=>{
+      x.fill(0);
+      sweep(b,x,1);
+      bc.fill(0);
+      for(let i=0;i<g.size;i++) if(diag[i]){
+        let r=b[i]-x[i]/diag[i];
+        for(let j=start[i];j<start[i+1];j++) r-=A[j]*x[J[j]];
+        const list=g.transfer[Math.floor(i/components)];
+        for(const id of list) bc[components*id+i%components]+=r/list.length;
+      }
+      next(bc,xc);
+      for(let i=0;i<g.size;i++) if(diag[i]){
+        const list=g.transfer[Math.floor(i/components)];
+        for(const id of list) x[i]+=xc[components*id+i%components]/list.length;
+      }
+      sweep(b,x,-1);
+    };
+  }
+  return setup(0,levelMatrix?levelMatrix(levels[0]):reference(levels[0],t));
+}
+
+// Solve K du = residual. The V-cycle stays fixed across secant updates.
+function pcg(apply,pre,b,tol,limit=250) {
+  const x=zeros(b.length),r=b.slice(),z=zeros(b.length),p=zeros(b.length),q=zeros(b.length);
+  let old=0;
+  const goal=dot(b,b)*tol**2;
+  if(!goal) return {x,it:0};
+  for(let it=1;it<=limit;it++){
+    pre(r,z);
+    const rz=dot(r,z), beta=it===1?0:rz/old;
+    for(let j=0;j<p.length;j++) p[j]=z[j]+beta*p[j];
+    apply(p,q);
+    const step=rz/dot(p,q);
+    if(!(step>0&&Number.isFinite(step))) break;
+    axpy(x,step,p);
+    axpy(r,-step,q);
+    if(dot(r,r)<=goal) return {x,it};
+    old=rz;
+  }
+  throw Error("Linear correction did not converge.");
+}
+
+"use strict";
+
+const axes3="xyz";
+// Illustrative homogenized unreinforced masonry, not a tested material card.
+function masonry3D(){
+  return {law:"masonry",E:4,nu:.18,ft:.2,fc:6,gf:.025,gc:2};
+}
+function example3D(key="bracket"){
+  const materials=[
+    {law:"steel",E:200,nu:.3,fy:355},
+    {law:"rc",E:32,nu:.2,fy:500,fc:32,ft:2.6,rho:[.6,.6,1.6]}
+  ];
+  const p={format:"multigrid-solid-1",nx:12,ny:6,nz:8,pitch:35,depth:2,
+    materials,supports:[],loads:[]};
+  const lock=(a,b,axis="xyz")=>p.supports.push({a,b,axis});
+  const force=(a,b,f)=>p.loads.push({a,b,f});
+  let fill;
+  if(key==="bracket"){
+    // Top plate over two gussets and a solid back plate.
+    fill=(x,y,z)=>x===0||z>=6||((y===0||y===5)&&x<=z+2)?1:0;
+    lock([0,0,0],[0,6,8]);
+    force([10,1,8],[12,5,8],[0,0,-85]);
+  }else if(key==="pier"||key==="crackedPier"){
+    Object.assign(p,{nx:8,ny:6,nz:12,pitch:125});
+    fill=(x,y,z)=>z===11?1:z<2||(x>=2&&x<6&&y>=1&&y<5)?2:0;
+    lock([0,0,0],[8,6,0]);force([1,1,12],[7,5,12],[45,20,-600]);
+    if(key==="crackedPier"){
+      Object.assign(p,{analysis:"nonlinear",steps:8});
+      p.loads[0].f=[185,40,-600];
+    }
+  }else if(key==="wall"){
+    Object.assign(p,{nx:12,ny:1,nz:10,pitch:200,steps:8,analysis:"nonlinear",
+      materials:[masonry3D()]});
+    fill=(x,y,z)=>x>=4&&x<8&&z>=2&&z<7?0:1;
+    lock([0,0,0],[12,1,0]);
+    force([0,0,10],[12,1,10],[0,0,-80]);
+    p.drive={a:[0,0,10],b:[12,1,10],axis:"x",mm:.35};
+  }else if(key==="bend"){
+    Object.assign(p,{nx:6,ny:1,nz:2,pitch:40,steps:10,analysis:"nonlinear"});
+    materials[1].rho=[3,1,1];
+    fill=()=>2;
+    lock([0,0,0],[0,1,2]);
+    p.drive={a:[6,0,0],b:[6,1,2],axis:"z",mm:-2.5};
+  }else if(key==="corner"){
+    // Numerical symmetry check. Local response to a point force is mesh dependent.
+    Object.assign(p,{nx:2,ny:2,nz:2,pitch:50,steps:6,analysis:"nonlinear"});
+    materials[1].rho=[2,2,2];
+    fill=()=>2;
+    lock([0,0,0],[0,2,2],"x");lock([0,0,0],[2,0,2],"y");lock([0,0,0],[2,2,0],"z");
+    force([2,2,2],[2,2,2],[1.2,1.2,1.2]);
+  }else if(key==="tie"||key==="crush"){
+    Object.assign(p,{nx:4,ny:2,nz:2,pitch:50,analysis:"nonlinear",steps:32});
+    materials[1].rho=[2,0,0];
+    fill=()=>2;
+    lock([0,0,0],[0,2,2],"x");lock([0,0,0],[4,0,2],"y");lock([0,0,0],[4,2,0],"z");
+    p.drive={a:[4,0,0],b:[4,2,2],axis:"x",mm:key==="tie" ? .8 : -1.2};
+  }else if(key==="torsion"){
+    Object.assign(p,{nx:14,ny:4,nz:4,pitch:25});
+    fill=()=>1;
+    lock([0,0,0],[0,4,4]);
+    force([14,4,0],[14,4,4],[0,0,12]);
+    force([14,0,0],[14,0,4],[0,0,-12]);
+  }else if(key==="blank")fill=()=>0;
+  else throw Error("Unknown 3D example.");
+  p.voxels=Array.from({length:p.nx*p.ny*p.nz},(_,i)=>
+    fill(i%p.nx,Math.floor(i/p.nx)%p.ny,Math.floor(i/(p.nx*p.ny))));
+  return p;
+}
+
+function extrude3D(q,layers=1){
+  if(q?.format!=="multigrid-domain-1"||!Number.isInteger(layers)||layers<1||layers>32)
+    throw Error("Choose a 2D domain and 1–32 layers.");
+  const materials=q.materials.map(m=>m.law==="steel"?
+    {law:"steel",E:m.steelE,nu:m.nu,fy:m.steelYield}:
+    {law:"rc",E:m.E,nu:.2,fy:m.fy,ft:m.fct||.3321819*Math.sqrt(m.fc),fc:m.fc,rho:[m.rhoX,m.rhoY,0]});
+  // Extrude every in-plane restraint, adding a Z restraint at those supports.
+  const p={format:"multigrid-solid-1",nx:q.nx,ny:q.ny,nz:layers,pitch:q.pitch,depth:2,
+    voxels:Array.from({length:layers},()=>q.tiles).flat(),materials,
+    supports:q.supports.map(s=>({a:[...s.a,0],b:[...s.b,layers],axis:s.axis+"z"})),
+    loads:q.loads.map(l=>({a:[...l.a,0],b:[...l.b,layers],f:[l.fx,l.fy,0]}))};
+  return check3D(p);
+}
+
+function check3D(p){
+  const check=(test,msg)=>{if(!test)throw Error(msg)};
+  const int=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi;
+  const positive=v=>Number.isFinite(v)&&v>0&&v<=1e6;
+  check(p?.format==="multigrid-solid-1","Open a 3D solid or 2D domain JSON.");
+  check(p.analysis===undefined||["elastic","nonlinear"].includes(p.analysis),"Unknown analysis type.");
+  check(p.sampling===undefined||["adaptive","auto","center","full"].includes(p.sampling),"Unknown nonlinear sampling rule.");
+  check(p.steps===undefined||int(p.steps,1,100),"Use 1–100 nominal load increments.");
+  const dim=[p.nx,p.ny,p.nz];
+  check(dim.every(n=>int(n,1,32))&&positive(p.pitch)&&p.pitch>=.1,"Use 1–32 voxels per axis and a pitch of at least 0.1 mm.");
+  check([2,4,8].includes(p.depth),"Select a subdivision of 2, 4 or 8.");
+  check(Array.isArray(p.materials)&&int(p.materials.length,1,9),"Use 1–9 material definitions.");
+  for(const m of p.materials){
+    check(["steel","rc","masonry"].includes(m.law)&&positive(m.E)&&(m.law==="masonry"||positive(m.fy))&&Number.isFinite(m.nu)&&m.nu>=0&&m.nu<.5,
+      "Use positive E and yield stress, and a Poisson ratio from 0 to below 0.5.");
+    if(m.law==="masonry"){
+      check(positive(m.fc)&&positive(m.ft)&&positive(m.gf)&&positive(m.gc)&&m.rho===undefined,
+        "Masonry requires positive strengths and energies and no reinforcement.");
+    }
+    if(m.law==="rc"){
+      check(positive(m.gf??rcDefaults.gf)&&positive(m.gc??rcDefaults.gc)&&
+        Number.isFinite(m.hardening??rcDefaults.hardening)&&(m.hardening??0)>=0&&(m.hardening??0)<100,
+        "Use positive fracture and crushing energies, and bar hardening from 0 to below 100%.");
+      check(positive(m.fc)&&positive(m.ft)&&Array.isArray(m.rho)&&m.rho.length===3&&
+        m.rho.every(r=>Number.isFinite(r)&&r>=0)&&m.rho.reduce((a,b)=>a+b,0)<100,
+        "Use positive concrete strengths and nonnegative bar ratios totalling under 100%.");
+    }
+  }
+  check(Array.isArray(p.voxels)&&p.voxels.length===p.nx*p.ny*p.nz&&
+    p.voxels.every(v=>int(v,0,p.materials.length)),"Invalid 3D material map.");
+  for(const list of [p.supports,p.loads,p.drive?[p.drive]:[]]){
+    check(Array.isArray(list)&&list.length<=200,"Invalid condition list.");
+    for(const c of list){
+      for(const v of [c.a,c.b]) check(Array.isArray(v)&&v.length===3&&v.every((x,i)=>int(x,0,dim[i])),
+        "A condition lies outside the model. Check X, Y and Z.");
+      check(c.a.some((v,i)=>v===c.b[i]),"Use a point, line or rectangular face with one constant coordinate.");
+      if(c===p.drive)check(p.analysis==="nonlinear"&&["x","y","z"].includes(c.axis)&&positive(Math.abs(c.mm))&&Number.isFinite(c.mm),
+        "Prescribed motion requires nonlinear mode, one axis and nonzero travel in mm.");
+      else if(list===p.supports)check(typeof c.axis==="string"&&/^(x|y|z|xy|xz|yz|xyz)$/.test(c.axis),"Select the restrained directions.");
+      else check(Array.isArray(c.f)&&c.f.length===3&&c.f.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e8),
+        "Enter finite X, Y and Z forces in kN.");
+    }
+  }
+  return p;
+}
+
+function connected3D(p){
+  const {voxels,nx,ny,depth}=p,count=voxels.filter(Boolean).length;
+  if(!count)throw Error("Add solid voxels before solving.");
+  if(count*depth**3>20000||count>900)
+    throw Error("Reduce the region or subdivision. Up to 900 solid voxels and 20,000 analysis cells are supported.");
+  const seen=new Set([voxels.findIndex(Boolean)]);
+  for(const i of seen){
+    const x=i%nx,y=Math.floor(i/nx)%ny;
+    for(const j of [x?i-1:-1,x<nx-1?i+1:-1,y?i-nx:-1,y<ny-1?i+nx:-1,i-nx*ny,i+nx*ny])
+      if(voxels[j])seen.add(j);
+  }
+  if(seen.size!==count)throw Error("All solids must connect through faces. Check detached or edge-only regions.");
+}
+
+// Check that prescribed displacement components eliminate all six rigid modes.
+function checkRestraints(g){
+  const basis=[];
+  for(let i=0;i<g.nodes.length;i++){
+    const {x,y,z}=g.nodes[i];
+    for(let a=0;a<3;a++)if(g.locked[3*i+a]){
+      const v=[[1,0,0,0,z,-y],[0,1,0,-z,0,x],[0,0,1,y,-x,0]][a];
+      for(const b of basis)axpy(v,-dot(v,b),b);
+      const n=Math.sqrt(dot(v,v));
+      if(n>1e-9)basis.push(v.map(x=>x/n));
+      if(basis.length===6)return;
+    }
+  }
+  throw Error("Supports leave rigid motion. Restrain all three translations and all three rotations.");
+}
+
+// Corner numbering uses the bits X=1, Y=2, Z=4.
+const corners3=Array.from({length:8},(_,i)=>[i&1,(i>>1)&1,i>>2]);
+function solidLevel(p,n,coarse){
+  const h=p.pitch/n,nodes=[],cells=[],lookup=new Map(),transfer=[];
+  const key=(x,y,z)=>x+(p.nx*n+1)*(y+(p.ny*n+1)*z);
+  function vertex(x,y,z){
+    const k=key(x,y,z);
+    if(!lookup.has(k)){
+      lookup.set(k,nodes.length);
+      nodes.push({x:x*h,y:y*h,z:z*h});
+      if(coarse){
+        const list=[];
+        for(let i=x>>1;i<=Math.ceil(x/2);i++)
+          for(let j=y>>1;j<=Math.ceil(y/2);j++)
+            for(let l=z>>1;l<=Math.ceil(z/2);l++)list.push(coarse.id(i,j,l));
+        transfer.push(list);
+      }
+    }
+    return lookup.get(k);
+  }
+  p.voxels.forEach((region,i)=>{
+    if(!region)return;
+    const x0=n*(i%p.nx),y0=n*(Math.floor(i/p.nx)%p.ny),z0=n*Math.floor(i/(p.nx*p.ny));
+    for(let z=z0;z<z0+n;z++)for(let y=y0;y<y0+n;y++)for(let x=x0;x<x0+n;x++)
+      cells.push({x,y,z,region,v:corners3.map(([a,b,c])=>vertex(x+a,y+b,z+c))});
+  });
+  const size=nodes.length*3,locked=new Uint8Array(size),force=zeros(size);
+  const id=(x,y,z)=>lookup.get(key(x,y,z));
+  function visit(c,fn){
+    const lo=c.a.map((x,i)=>n*Math.min(x,c.b[i])),hi=c.a.map((x,i)=>n*Math.max(x,c.b[i]));
+    const weight=(v,i)=>hi[i]===lo[i]?1:(v===lo[i]||v===hi[i] ? .5 : 1)/(hi[i]-lo[i]);
+    for(let z=lo[2];z<=hi[2];z++)for(let y=lo[1];y<=hi[1];y++)for(let x=lo[0];x<=hi[0];x++){
+      const j=id(x,y,z);
+      if(j===undefined)throw Error("A load or support crosses a void at ("+[x/n,y/n,z/n].join(", ")+").");
+      fn(3*j,weight(x,0)*weight(y,1)*weight(z,2));
+    }
+  }
+  for(const s of p.supports)visit(s,i=>{for(const a of s.axis)locked[i+axes3.indexOf(a)]=1});
+  const drive=zeros(size);
+  if(p.drive)visit(p.drive,i=>{
+    const j=i+axes3.indexOf(p.drive.axis);
+    if(locked[j])throw Error("Prescribed movement conflicts with a support on the same axis.");
+    locked[j]=1;drive[j]=p.drive.mm;
+  });
+  if(n===p.depth)for(const l of p.loads)visit(l,(i,w)=>{for(let j=0;j<3;j++)force[i+j]+=1000*l.f[j]*w});
+  return {id,components:3,h,n,nodes,cells,transfer,locked,force,size,drive};
+}
+
+function levels3D(p){
+  check3D(p);connected3D(p);
+  const levels=[];
+  for(let n=1;n<=p.depth;n*=2){
+    const g=solidLevel(p,n,levels[0]);
+    if(n===1)checkRestraints(g);
+    levels.unshift(g);
+  }
+  return levels;
+}
+
+"use strict";
+
+// Stresses and engineering strains ordered xx, yy, zz, xy, yz, zx.
+// Perfect-bond RC mixture replaces the bar volume with axial steel.
+function constitutive3D(m,e){
+  const E=m.E*1000,nu=m.nu,mu=E/(2*(1+nu)),lambda=2*mu*nu/(1-2*nu);
+  const pressure=lambda*(e[0]+e[1]+e[2]);
+  const matrix=e.map((x,i)=>i<3?pressure+2*mu*x:mu*x);
+  if(m.law==="steel")return {stress:matrix};
+  if(m.law==="masonry")return {stress:matrix.slice(),matrix,bars:[0,0,0]};
+  const fraction=1-(m.rho[0]+m.rho[1]+m.rho[2])/100;
+  const bars=m.rho.map((r,i)=>r?200000*e[i]:0);
+  const stress=matrix.map((v,i)=>fraction*v+(i<3?m.rho[i]*bars[i]/100:0));
+  return {matrix,bars,stress};
+}
+const signs3=corners3.map(v=>v.map(x=>2*x-1));
+const mixed3=signs3.map(([x,y,z])=>[x*y,y*z,z*x,x*y*z]);
+
+function strain3D(v,h){
+  const grad=zeros(9);
+  for(let i=0;i<8;i++)for(let j=0;j<3;j++)for(let a=0;a<3;a++)
+    grad[3*j+a]+=v[3*i+j]*signs3[i][a]/(4*h);
+  return [grad[0],grad[4],grad[8],grad[1]+grad[3],grad[5]+grad[7],grad[6]+grad[2]];
+}
+
+// Tabulate the centred face-force stencil once per material. The three
+// mixed pair modes and the triple mode vanish for affine displacement.
+function stencil3D(m,h){
+  const K=zeros(24*24),v=zeros(24);
+  for(let j=0;j<24;j++){
+    v[j]=1;
+    const {stress:[a,b,c,d,e,f]}=constitutive3D(m,strain3D(v,h));
+    v[j]=0;
+    const tensor=[[a,d,f],[d,b,e],[f,e,c]];
+    for(let i=0;i<8;i++)for(let k=0;k<3;k++){
+      const correction=k===j%3?m.E*1000*h*dot(mixed3[i],mixed3[Math.floor(j/3)])/48:0;
+      K[(3*i+k)*24+j]=h*h*dot(tensor[k],signs3[i])/4+correction;
+    }
+  }
+  return K;
+}
+
+// Sum P_child^T K P_child over eight subcubes. Each coarse cell belongs
+// to one material. All prescribed faces coincide with coarse grid lines.
+function coarseStencil3D(K){
+  const A=zeros(24*24);
+  for(const offset of corners3){
+    const weights=corners3.map(c=>{
+      const list=[];
+      for(let i=0;i<8;i++)if(c.every((a,j)=>a!==offset[j]||a===corners3[i][j]))list.push(i);
+      return list;
+    });
+    for(let i=0;i<24;i++)for(let j=0;j<24;j++){
+      const l=weights[Math.floor(i/3)],r=weights[Math.floor(j/3)],v=K[i*24+j]/(l.length*r.length);
+      for(const a of l)for(const b of r)A[(3*a+i%3)*24+3*b+j%3]+=v;
+    }
+  }
+  return A;
+}
+function prepare3D(p,levels,stencil=stencil3D){
+  let stencils=p.materials.map(m=>stencil(m,levels[0].h));
+  for(const g of levels){
+    g.stencils=stencils;
+    if(g.n>1)stencils=stencils.map(coarseStencil3D);
+  }
+}
+function rows3D(g){
+  // A node has at most 27 neighbours including itself. Accumulate directly
+  // into these slots on smoothing levels, then compact to CSR in place.
+  // Only the bottom factorization needs arbitrary row lookup.
+  const rows=g.n===1?sparse(g.size):null,dofs=new Int32Array(24);
+  const J=new Int32Array(rows?0:81*g.size),A=zeros(J.length);
+  const slots=new Int32Array(24*24);
+  const offsets=corners3.map(([x,y,z])=>x+3*y+9*z);
+  for(let i=0;i<24;i++)for(let j=0;j<24;j++){
+    slots[i*24+j]=3*(13+offsets[Math.floor(j/3)]-offsets[Math.floor(i/3)])+j%3;
+  }
+  for(const c of g.cells){
+    const K=g.stencils[c.region-1];
+    for(let i=0;i<24;i++)dofs[i]=3*c.v[Math.floor(i/3)]+i%3;
+    for(let i=0;i<24;i++)if(!g.locked[dofs[i]]){
+      for(let j=0;j<24;j++)if(K[i*24+j]&&!g.locked[dofs[j]]){
+        if(rows)addEntry(rows[dofs[i]],dofs[j],K[i*24+j]);
+        else{
+          const k=81*dofs[i]+slots[i*24+j];
+          J[k]=dofs[j];A[k]+=K[i*24+j];
+        }
+      }
+    }
+  }
+  if(rows)return rows;
+  const diag=zeros(g.size),start=new Int32Array(g.size+1);
+  let next=0;
+  for(let i=0;i<g.size;i++){
+    for(let k=i*81;k<(i+1)*81;k++)if(A[k]){
+      if(J[k]===i)diag[i]=1/A[k];
+      else{J[next]=J[k];A[next++]=A[k]}
+    }
+    start[i+1]=next;
+  }
+  return {start,diag,J,A};
+}
+function gather3D(v,u,local){
+  for(let i=0;i<8;i++){
+    const k=3*v[i];
+    local[3*i]=u[k];local[3*i+1]=u[k+1];local[3*i+2]=u[k+2];
+  }
+}
+function forces3D(g,u,out,full=false){
+  const local=zeros(24);
+  out.fill(0);
+  for(const c of g.cells){
+    gather3D(c.v,u,local);
+    const K=g.stencils[c.region-1];
+    for(let i=0;i<24;i++){
+      let s=0;
+      for(let j=0;j<24;j++)s+=K[24*i+j]*local[j];
+      out[3*c.v[Math.floor(i/3)]+i%3]+=s;
+    }
+  }
+  if(!full)for(let i=0;i<g.size;i++)if(g.locked[i])out[i]=0;
+}
+
+function principal3D([a,b,c,d,e,f]){
+  const q=(a+b+c)/3,x=a-q,y=b-q,z=c-q;
+  const r=Math.sqrt((x*x+y*y+z*z+2*(d*d+e*e+f*f))/6);
+  if(r<1e-14)return [q,q,q];
+  const det=x*y*z+2*d*e*f-x*e*e-y*f*f-z*d*d;
+  const theta=Math.acos(Math.max(-1,Math.min(1,det/(2*r*r*r))))/3;
+  const max=q+2*r*Math.cos(theta),min=q+2*r*Math.cos(theta+2*Math.PI/3);
+  return [max,3*q-max-min,min];
+}
+
+function output3D(g,p,u,points=null){
+  const local=zeros(24);
+  return g.cells.map((c,i)=>{
+    gather3D(c.v,u,local);
+    const m=p.materials[c.region-1],strain=strain3D(local,g.h);
+    const point=points?.[i];
+    const {stress,bars,matrix}=point||constitutive3D(m,strain);
+    const [sx,sy,sz,txy,tyz,tzx]=stress;
+    const vm=Math.sqrt(((sx-sy)**2+(sy-sz)**2+(sz-sx)**2)/2+3*(txy*txy+tyz*tyz+tzx*tzx));
+    const [s1,s2,s3]=principal3D(stress);
+    const [ux,uy,uz]=[0,1,2].map(j=>c.v.reduce((s,i)=>s+u[3*i+j],0)/8);
+    const result={ux,uy,uz,magnitude:Math.hypot(ux,uy,uz),sx,sy,sz,txy,tyz,tzx,s1,s2,s3,strain};
+    if(matrix){
+      if(point){
+        const {dt,dc,cracked,crushed,yielded,opening,plasticMax,state}=point;
+        Object.assign(result,{dt,dc,cracked,crushed,opening,normal:state.normal,kt:state.kt,kc:state.kc});
+        result.crackedFraction=point.crackedFraction;
+        result.crushedFraction=point.crushedFraction;
+        if(m.law==="rc")Object.assign(result,{yielded,plasticMax,plastic:state.plastic,acc:state.acc,
+          yieldedFraction:point.yieldedFraction});
+      }
+      const [f1,,f3]=principal3D(matrix);
+      return {...result,bars:m.law==="rc"?bars:undefined,tension:Math.max(0,f1)/m.ft,compression:Math.max(0,-f3)/m.fc,
+        ratio:m.law==="rc"?Math.max(...bars.map(Math.abs))/m.fy:undefined};
+    }
+    return {...result,vm,ratio:vm/m.fy};
+  });
+}
+
+function solve3D(p,progress=()=>{}){
+  const levels=levels3D(p),g=levels[0];
+  if(p.analysis==="nonlinear")return solvePath3D(p,levels,progress);
+  const rhs=g.force.slice();
+  for(let i=0;i<rhs.length;i++)if(g.locked[i])rhs[i]=0;
+  if(!dot(rhs,rhs))throw Error("Apply at least one nonzero load to an unrestrained direction.");
+  progress("Building hierarchy");
+  prepare3D(p,levels);
+  const pre=cycle(levels,null,rows3D);
+  progress("Solving equilibrium");
+  const {x:u,it}=pcg((v,q)=>forces3D(g,v,q),pre,rhs,1e-9,350);
+  const internal=zeros(g.size);
+  forces3D(g,u,internal,true);
+  const balance=balance3D(g,u,internal,g.force,Math.sqrt(dot(rhs,rhs)));
+  if(!(balance.error<1e-7))throw Error("True residual exceeds tolerance. Check the restraints and stiffness contrast.");
+  return {nodes:g.nodes,cells:g.cells,h:g.h,values:output3D(g,p,u),locked:g.locked,
+    u,...balance,force:g.force,cycles:it,grids:levels.map(l=>l.nodes.length)};
+}
+
+function balance3D(g,u,internal,force,scale){
+  const reaction=zeros(g.size),total=[0,0,0],moment=[0,0,0];
+  let driveForce=0;
+  let maxU=0,residual=0;
+  g.nodes.forEach(({x,y,z},j)=>{
+    const k=3*j;
+    maxU=Math.max(maxU,Math.hypot(u[k],u[k+1],u[k+2]));
+    for(let i=k;i<k+3;i++){
+      const delta=internal[i]-force[i];
+      if(g.drive[i])driveForce+=delta/1000;
+      if(g.locked[i]){reaction[i]=delta;total[i-k]+=delta/1000}
+      else residual+=delta*delta;
+    }
+    const a=force[k]+reaction[k],b=force[k+1]+reaction[k+1],c=force[k+2]+reaction[k+2];
+    moment[0]+=(y*c-z*b)/1e6;moment[1]+=(z*a-x*c)/1e6;moment[2]+=(x*b-y*a)/1e6;
+  });
+  return {maxU,reaction,total,moment,error:Math.sqrt(residual)/scale,driveForce};
+}
+
+"use strict";
+
+// Independent tension/compression damage in the principal axes of the
+// effective elastic matrix stress. Stored thresholds are equivalent MPa.
+const rcDefaults={gf:.12,gc:10,hardening:1};
+const emptyRC=()=>({kt:0,kc:0,plastic:[0,0,0],acc:[0,0,0],normal:[0,0,0]});
+
+// Jacobi rotations for small symmetric tensors, including repeated roots.
+// Directions are columns of Q. Shear components here are stresses.
+function spectrum3D([x,y,z,xy,yz,zx]){
+  const A=[x,xy,zx,xy,y,yz,zx,yz,z],Q=[1,0,0,0,1,0,0,0,1];
+  for(let iter=0;iter<24;iter++){
+    let i=0,j=1;
+    if(Math.abs(A[2])>Math.abs(A[1]))j=2;
+    if(Math.abs(A[5])>Math.abs(A[j])){i=1;j=2}
+    const a=A[4*i],b=A[4*j],v=A[3*i+j];
+    if(Math.abs(v)<1e-13*Math.max(1,Math.abs(a),Math.abs(b)))break;
+    const t=.5*Math.atan2(2*v,b-a),c=Math.cos(t),s=Math.sin(t);
+    A[4*i]=c*c*a+s*s*b-2*s*c*v;
+    A[4*j]=s*s*a+c*c*b+2*s*c*v;
+    A[3*i+j]=A[3*j+i]=0;
+    const k=3-i-j,l=A[3*k+i],r=A[3*k+j];
+    A[3*k+i]=A[3*i+k]=c*l-s*r;
+    A[3*k+j]=A[3*j+k]=s*l+c*r;
+    for(let d=0;d<9;d+=3){
+      const u=Q[d+i],w=Q[d+j];
+      Q[d+i]=c*u-s*w;Q[d+j]=s*u+c*w;
+    }
+  }
+  return {eigen:[A[0],A[4],A[8]],Q};
+}
+
+function rcDamage(m,kt,kc,h){
+  const E=m.E*1000,ft=m.ft,fc=m.fc;
+  const length=(m.gf??rcDefaults.gf)/(h*ft)-.5*ft/E;
+  if(!(length>0))throw Error("Tensile fracture energy is too small for this cell size. Refine the grid or check Gf.");
+  const dt=kt<=ft?0:1-ft/kt*Math.exp(-(kt-ft)/(E*length));
+  let dc=0;
+  if(kc>.4*fc){
+    // Elastic through 0.4 fc. Quadratic to the peak with continuous slope.
+    const stress=kc<=1.6*fc?kc-(kc-.4*fc)**2/(2.4*fc):
+      fc*Math.exp(-(kc-1.6*fc)*h*fc/(E*(m.gc??rcDefaults.gc)));
+    dc=1-stress/kc;
+  }
+  return {dt,dc};
+}
+
+// A trial state never mutates the committed history. Bar plasticity is
+// one-dimensional with linear kinematic hardening and elastic unloading.
+function concrete3D(m,strain,h,history=emptyRC(),linearize=false){
+  const elastic=constitutive3D(m,strain);
+  const {matrix,bars}=elastic;
+  const {eigen,Q}=spectrum3D(matrix);
+  const major=Math.max(...eigen),minor=Math.min(...eigen);
+  const kt=Math.max(history.kt,major),kc=Math.max(history.kc,-minor);
+  const {dt,dc}=rcDamage(m,kt,kc,h);
+  const normal=history.normal.slice();
+  if(major>m.ft&&major>history.kt){
+    const j=eigen.indexOf(major);
+    for(let i=0;i<3;i++)normal[i]=Q[3*i+j];
+  }
+  const rho=m.law==="masonry"?[0,0,0]:m.rho;
+  const delta=[0,0,0,0,0,0],fraction=1-(rho[0]+rho[1]+rho[2])/100;
+  for(let j=0;j<3;j++){
+    const loss=eigen[j]*(eigen[j]>0?dt:dc);
+    const a=Q[j],b=Q[j+3],c=Q[j+6];
+    delta[0]-=loss*a*a;delta[1]-=loss*b*b;delta[2]-=loss*c*c;
+    delta[3]-=loss*a*b;delta[4]-=loss*b*c;delta[5]-=loss*c*a;
+  }
+  for(let i=0;i<6;i++){
+    matrix[i]+=delta[i];
+    delta[i]*=fraction;
+  }
+  const E=200000,b=(m.hardening??rcDefaults.hardening)/100,H=E*b/(1-b);
+  const plastic=history.plastic.slice(),acc=history.acc.slice();
+  let yielded=false;
+  for(let i=0;i<3;i++)if(rho[i]){
+    const trial=bars[i]-E*plastic[i],relative=trial-H*plastic[i];
+    const inc=Math.max(0,Math.abs(relative)-m.fy)/(E+H);
+    plastic[i]+=Math.sign(relative)*inc;acc[i]+=inc;
+    const change=-E*plastic[i];
+    bars[i]+=change;delta[i]+=change*rho[i]/100;
+    // Avoid splitting a uniform yield front due to solver roundoff.
+    // This threshold affects the event flag only, never the stress update.
+    if(acc[i]>1e-10)yielded=true;
+  }
+  const stress=elastic.stress.map((s,i)=>s+delta[i]);
+  const state={kt,kc,plastic,acc,normal};
+  return {system:linearize?{eigen,Q}:undefined,state,delta,stress,matrix,bars,dt,dc,cracked:kt>m.ft+1e-10*m.E*1000,
+    crushed:kc>1.6*m.fc+1e-10*m.E*1000,yielded,
+    opening:h*dt*Math.max(0,major)/(1000*m.E),plasticMax:Math.max(...acc),
+    damageActive:dt>0||dc>0||yielded};
+}
+
+"use strict";
+
+// The solver needs only the stress correction, its tangent and history.
+// In the virgin elastic range retain the exact principal extrema without
+// allocating a full eigensystem, bar return map or stress output.
+const virgin3D=emptyRC();
+function updateMaterial3D(m,e,h,old=virgin3D){
+  if(old.kt<=m.ft&&old.kc<=.4*m.fc&&old.acc[0]+old.acc[1]+old.acc[2]===0&&
+    (m.law==="masonry"||((!m.rho[0]||Math.abs(e[0])*200000<=m.fy)&&
+      (!m.rho[1]||Math.abs(e[1])*200000<=m.fy)&&(!m.rho[2]||Math.abs(e[2])*200000<=m.fy)))){
+    const C=1000*m.E/(1+m.nu),p=C*m.nu*(e[0]+e[1]+e[2])/(1-2*m.nu);
+    const [hi,,lo]=principal3D([p+C*e[0],p+C*e[1],p+C*e[2],C*.5*e[3],C*.5*e[4],C*.5*e[5]]);
+    if(hi<m.ft&&-lo<.4*m.fc)
+      return {state:{kt:Math.max(old.kt,hi),kc:Math.max(old.kc,-lo),plastic:old.plastic,acc:old.acc,normal:old.normal},
+        damageActive:false,opening:0,plasticMax:0};
+  }
+  return concrete3D(m,e,h,old,true);
+}
+
+// Consistent derivative of the material's stress correction only.
+// Stress is in tensor components, strain uses engineering shear, D is
+// column-major. The elastic operator supplies the rest of the tangent.
+function materialTangent3D(m,pt,h,old=virgin3D){
+  const {dt,dc,strain,state,system:{eigen:v,Q}}=pt;
+  const E=1000*m.E,C=E/(1+m.nu),lambda=C*m.nu/(1-2*m.nu);
+  const rho=m.law==="masonry"?[0,0,0]:m.rho,vol=1-(rho[0]+rho[1]+rho[2])/100;
+  const D=zeros(36);
+  const iMax=v.indexOf(Math.max(...v)),iMin=v.indexOf(Math.min(...v));
+  const t=state.kt,c=state.kc;
+  const loadingT=t>old.kt&&t>m.ft,loadingC=c>old.kc&&c>.4*m.fc;
+  // A repeated loading extremum has no unique principal direction.
+  for(let i=0;i<3;i++){
+    if(loadingT&&i!==iMax&&Math.abs(t-v[i])<1e-9*t)return null;
+    if(loadingC&&i!==iMin&&Math.abs(c+v[i])<1e-9*c)return null;
+  }
+  function add(a,b,k,trace){
+    for(let j=0;j<6;j++){
+      const f=k*(C*b[j]+(trace&&j<3?lambda:0));
+      for(let i=0;i<6;i++)D[j*6+i]+=f*a[i];
+    }
+  }
+  const pos=[0,0,0,0,0,0],neg=pos.slice(),proj=[];
+  for(let i=0;i<3;i++){
+    const x=Q[i],y=Q[3+i],z=Q[6+i],P=[x*x,y*y,z*z,x*y,y*z,z*x];
+    proj.push(P);
+    const A=v[i]>0?pos:neg;
+    for(let j=0;j<6;j++)A[j]+=v[i]*P[j];
+    add(P,P,-vol*(v[i]>0?dt:dc),true);
+    for(let j=0;j<i;j++){
+      const a=Q[j],b=Q[3+j],d=Q[6+j],R=[2*x*a,2*y*b,2*z*d,x*b+y*a,y*d+z*b,z*a+x*d];
+      // Divided difference of the positive spectral part.
+      const w=v[i]>0&&v[j]>0?1:v[i]<=0&&v[j]<=0?0:
+        (Math.max(0,v[i])-Math.max(0,v[j]))/(v[i]-v[j]);
+      add(R,R,-.5*vol*(dc+(dt-dc)*w),false);
+    }
+  }
+  if(loadingT){
+    const length=(m.gf??rcDefaults.gf)/(h*m.ft)-.5*m.ft/E;
+    add(pos,proj[iMax],-vol*(1-dt)*(1/t+1/(E*length)),true);
+  }
+  if(loadingC){
+    const derivative=c<=1.6*m.fc?(1-(.4*m.fc/c)**2)/(2.4*m.fc):
+      (1-dc)*(1/c+h*m.fc/(E*(m.gc??rcDefaults.gc)));
+    add(neg,proj[iMin],vol*derivative,true);
+  }
+  const hard=(m.hardening??rcDefaults.hardening)/100;
+  for(let j=0;j<3;j++)if(rho[j]&&Math.abs(strain[j]-old.plastic[j]/(1-hard))*200000>m.fy)
+    D[7*j]-=200000*(1-hard)*rho[j]/100;
+  return D;
+}
+
+"use strict";
+
+// Discrete displacement differences on a cube. Each component of the
+// gradient has a constant mode, two linear modes and one product mode.
+// The modes have unit mean square on [-1,1]^3, so their elastic work adds.
+function gradientModes3D(h){
+  return Array.from({length:7},(_,mask)=>signs3.map(s=>s.map((v,a)=>{
+    if(mask&(1<<a))return 0;
+    for(let j=0;j<3;j++)if(mask&(1<<j))v*=s[j]/Math.sqrt(3);
+    return v/(4*h);
+  })));
+}
+function differenceRule3D(weights,volume){
+  const dx=weights.map(w=>w[0]),dy=weights.map(w=>w[1]),dz=weights.map(w=>w[2]);
+  function strain(u){
+    let a=0,b=0,c=0,d=0,e=0,f=0;
+    for(let i=0;i<8;i++){
+      const x=u[3*i],y=u[3*i+1],z=u[3*i+2];
+      a+=dx[i]*x;b+=dy[i]*y;c+=dz[i]*z;
+      d+=dy[i]*x+dx[i]*y;e+=dz[i]*y+dy[i]*z;f+=dx[i]*z+dz[i]*x;
+    }
+    return [a,b,c,d,e,f];
+  }
+  function scatter(cell,h,s,out){
+    for(let i=0;i<8;i++){
+      const k=3*cell.v[i];
+      out[k]+=volume*(dx[i]*s[0]+dy[i]*s[3]+dz[i]*s[5]);
+      out[k+1]+=volume*(dx[i]*s[3]+dy[i]*s[1]+dz[i]*s[4]);
+      out[k+2]+=volume*(dx[i]*s[5]+dy[i]*s[4]+dz[i]*s[2]);
+    }
+  }
+  return {strain,scatter};
+}
+
+// All elastic modes are retained, even those omitted in sampling the
+// nonlinear correction. No stiffness parameter depends on the damage law.
+function modalStencil3D(m,h){
+  const K=zeros(576),u=zeros(24),f=zeros(24),cell={v:corners3.map((_,i)=>i)};
+  for(const weights of gradientModes3D(h)){
+    const mode=differenceRule3D(weights,h**3);
+    for(let j=0;j<24;j++){
+      u[j]=1;f.fill(0);
+      mode.scatter(cell,h,constitutive3D(m,mode.strain(u)).stress,f);
+      for(let i=0;i<24;i++)K[24*i+j]+=f[i];
+      u[j]=0;
+    }
+  }
+  return K;
+}
+
+// Pick a fixed rule for the whole path from the elastic predictor. Count
+// mixed modes equally towards each of their two axes. Keeping this decision
+// fixed avoids transfer or interpolation of irreversible material history.
+function samplingMask3D(g,u){
+  const modes=gradientModes3D(g.h).map(w=>differenceRule3D(w,1));
+  const score=[0,0,0],local=zeros(24);
+  let uniform=0;
+  for(const c of g.cells){
+    gather3D(c.v,u,local);
+    for(let k=0;k<modes.length;k++){
+      const [a,b,d,e,f,l]=modes[k].strain(local);
+      const norm=a*a+b*b+d*d+.5*(e*e+f*f+l*l);
+      if(k===0)uniform+=norm;
+      else for(let j=0;j<3;j++)if(k&(1<<j))score[j]+=k===(1<<j)?norm:.5*norm;
+    }
+  }
+  const total=score[0]+score[1]+score[2];
+  if(total<=1e-16*uniform)return 0;
+  const min=Math.min(...score);
+  // Reduce only when a single weak direction is identifiable.
+  if(min<total/8&&score.filter(v=>v<=min+1e-8*total).length===1)
+    return 7^(1<<score.indexOf(min));
+  return 7;
+}
+
+// At the two rms offsets in a selected direction the normalized linear
+// mode is +/-1. Modes involving an unselected direction vanish at centre.
+function samplingRule3D(h,mask){
+  if(!mask)return centerRule;
+  const modes=gradientModes3D(h),rule=[];
+  const n=mask===7?8:4;
+  for(let q=0;q<8;q++)if((q&mask)===q){
+    const w=signs3.map(()=>[0,0,0]);
+    modes.forEach((weights,k)=>{
+      if((mask&k)!==k)return;
+      let factor=1;
+      for(let j=0;j<3;j++)if(k&(1<<j))factor*=signs3[q][j];
+      for(let i=0;i<8;i++)for(let a=0;a<3;a++)w[i][a]+=factor*weights[i][a];
+    });
+    rule.push(differenceRule3D(w,h**3/n));
+  }
+  return rule;
+}
+
+"use strict";
+
+// Triangle groups are independent closed objects. Within a group, even-odd
+// filling retains cavities. Independent objects are united after filling.
+function readSTL3D(bytes){
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const count=view.byteLength>=84?view.getUint32(80,true):0;
+  const triangles=[];
+  if(count&&84+50*count===view.byteLength){
+    for(let i=0;i<count;i++){
+      let k=96+50*i;
+      const v=()=>{const a=view.getFloat32(k,true);k+=4;return a};
+      triangles.push([[v(),v(),v()],[v(),v(),v()],[v(),v(),v()]]);
+    }
+  }else{
+    const source=new TextDecoder().decode(bytes);
+    if(!/^\s*solid\b/i.test(source)||!(/\bendsolid\b/i.test(source)))throw Error("Invalid or truncated STL.");
+    let face=[];
+    for(const line of source.split(/\r?\n|\r/)){
+      const parts=line.trim().split(/\s+/);
+      if(parts[0].toLowerCase()==="vertex"){
+        if(parts.length!==4)throw Error("Malformed STL vertex.");
+        face.push(parts.slice(1).map(Number));
+      }else if(parts[0].toLowerCase()==="endfacet"){
+        if(face.length!==3)throw Error("Each STL facet needs three vertices.");
+        triangles.push(face);face=[];
+      }
+    }
+    if(face.length)throw Error("Incomplete STL facet.");
+  }
+  if(!triangles.length)throw Error("No STL triangles.");
+  return triangles;
+}
+function closedMesh3D(triangles){
+  const vertices=new Map(),edges=new Map();
+  function id(v){
+    const key=v.join(",");
+    if(!vertices.has(key))vertices.set(key,vertices.size);
+    return vertices.get(key);
+  }
+  for(const t of triangles){
+    if(t.length!==3||t.some(v=>v.length!==3||!v.every(Number.isFinite)))
+      throw Error("Mesh contains invalid coordinates.");
+    const ids=t.map(id);
+    for(let j=0;j<3;j++){
+      const a=ids[j],b=ids[(j+1)%3];
+      if(a===b)throw Error("Mesh contains a collapsed triangle.");
+      const key=a<b?a+","+b:b+","+a;
+      edges.set(key,(edges.get(key)||0)+1);
+    }
+  }
+  if(!edges.size||Array.from(edges.values()).some(n=>n!==2))
+    throw Error("Mesh must be watertight. Repair open or non-manifold edges and weld matching vertices.");
+}
+
+// Cast parallel X rays through the centre of each YZ column. A tiny shared
+// offset avoids exact vertex hits. Half-open edges count each diagonal once.
+function fillMesh3D(triangles,origin,h,dim,voxels){
+  const [nx,ny,nz]=dim,columns=Array.from({length:ny*nz},()=>[]);
+  const edge=(a,b,y,z)=>(b[1]-a[1])*(z-a[2])-(b[2]-a[2])*(y-a[1]);
+  function inside(w,a,b){
+    return w>0||w===0&&(b[2]>a[2]||b[2]===a[2]&&b[1]<a[1]);
+  }
+  for(const t of triangles){
+    let [a,b,c]=t.map(v=>v.map((s,i)=>(s-origin[i])/h));
+    let area=edge(a,b,c[1],c[2]);
+    if(!area)continue;
+    if(area<0){[b,c]=[c,b];area=-area}
+    const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(ny-1,Math.floor(Math.max(a[1],b[1],c[1])));
+    const z0=Math.max(0,Math.floor(Math.min(a[2],b[2],c[2]))),z1=Math.min(nz-1,Math.floor(Math.max(a[2],b[2],c[2])));
+    for(let k=z0;k<=z1;k++)for(let j=y0;j<=y1;j++){
+      const y=j+.500000013,z=k+.500000031;
+      const A=edge(b,c,y,z),B=edge(c,a,y,z),C=edge(a,b,y,z);
+      if(inside(A,b,c)&&inside(B,c,a)&&inside(C,a,b))
+        columns[k*ny+j].push((a[0]*A+b[0]*B+c[0]*C)/area);
+    }
+  }
+  let found=false;
+  columns.forEach((xs,j)=>{
+    if(xs.length%2)throw Error("Odd surface crossing count. Check mesh closure and scale.");
+    xs.sort((a,b)=>a-b);
+    for(let k=0;k<xs.length;k+=2)
+      for(let x=Math.max(0,Math.ceil(xs[k]-.5));x<nx&&x+.5<xs[k+1];x++){
+        voxels[x+j*nx]=1;found=true;
+      }
+  });
+  if(!found)throw Error("A solid disappeared at this pitch. Reduce voxel size or isolate the object.");
+}
+function voxelize3D(groups,{scale=1,pitch,depth=2,material="steel"}={}){
+  if(!groups.length)throw Error("No solid geometry found.");
+  if(!Number.isFinite(scale)||scale<=0||![2,4,8].includes(depth))throw Error("Use a positive scale and depth 2, 4 or 8.");
+  if(pitch!==undefined&&(!Number.isFinite(pitch)||pitch<.1))throw Error("Pitch must be at least 0.1 mm.");
+  const m=material==="masonry"?masonry3D():example3D().materials.find(m=>m.law===material);
+  if(!m)throw Error("Choose steel, rc or masonry.");
+  const low=[Infinity,Infinity,Infinity],high=low.map(x=>-x);
+  for(const group of groups){
+    closedMesh3D(group);
+    for(const t of group)for(const v of t)for(let i=0;i<3;i++){
+      low[i]=Math.min(low[i],v[i]);high[i]=Math.max(high[i],v[i]);
+    }
+  }
+  const span=high.map((x,i)=>(x-low[i])*scale);
+  if(!span.every(v=>v>0&&Number.isFinite(v)))throw Error("Geometry must have nonzero extent on every axis.");
+  const longest=Math.max(...span);
+  for(let n=24;n>=1;n--){
+    const h=pitch??Math.max(.1,longest/n);
+    const dim=span.map(x=>Math.max(1,Math.ceil(x/h-1e-9)));
+    if(Math.max(...dim)>32)throw Error("Choose a larger pitch. Maximum dimension is 32 voxels.");
+    const origin=low.map((v,i)=>v+(span[i]-dim[i]*h)/(2*scale));
+    const [nx,ny,nz]=dim,voxels=Array(nx*ny*nz).fill(0);
+    for(const group of groups)fillMesh3D(group,origin,h/scale,dim,voxels);
+    const count=voxels.reduce((a,b)=>a+b,0);
+    if(count>900||count*depth**3>20000){
+      if(pitch!==undefined)throw Error("Increase pitch or reduce subdivisions to fit the solver limits.");
+      continue;
+    }
+    const p={format:"multigrid-solid-1",nx,ny,nz,pitch:h,depth,voxels,materials:[m],
+      supports:[],loads:[],analysis:material==="steel"?"elastic":"nonlinear",sampling:"adaptive",
+      geometry:{originMM:origin.map(x=>x*scale),extentMM:span,mmPerUnit:scale,solids:groups.length}};
+    check3D(p);connected3D(p);
+    return p;
+  }
+  throw Error("Geometry exceeds voxel limits.");
+}
+
+"use strict";
+
+// The derivatives of trilinear displacements are bilinear blends of
+// parallel edge differences. Interval bounds cover every interior point,
+// even when the cell centre happens to have zero strain.
+function edgeBounds3D(u,h,lo,hi){
+  for(let i=0;i<3;i++){
+    const x=u[i+3]-u[i],y=u[i+9]-u[i+6],z=u[i+15]-u[i+12],w=u[i+21]-u[i+18];
+    lo[i]=Math.min(x,y,z,w)/h;hi[i]=Math.max(x,y,z,w)/h;
+    const a=u[i+6]-u[i],b=u[i+9]-u[i+3],c=u[i+18]-u[i+12],d=u[i+21]-u[i+15];
+    lo[i+3]=Math.min(a,b,c,d)/h;hi[i+3]=Math.max(a,b,c,d)/h;
+    const j=u[i+12]-u[i],k=u[i+15]-u[i+3],l=u[i+18]-u[i+6],r=u[i+21]-u[i+9];
+    lo[i+6]=Math.min(j,k,l,r)/h;hi[i+6]=Math.max(j,k,l,r)/h;
+  }
+}
+
+// Material-specific proof that all points remain on the virgin branch.
+// Missing or inconclusive bounds always request the richer rule.
+function elasticBox3D(m,lo,hi){
+  if(m.law!=="rc"&&m.law!=="masonry")return false;
+  if(m.law==="rc")for(let i=0;i<3;i++)
+    if(m.rho[i]&&200000*Math.max(hi[4*i],-lo[4*i])>=m.fy)return false;
+  const C=m.E*1000/(1+m.nu),L=C*m.nu/(1-2*m.nu);
+  const min=L*(lo[0]+lo[4]+lo[8]),max=L*(hi[0]+hi[4]+hi[8]);
+  const xy=.5*C*Math.max(hi[1]+hi[3],-lo[1]-lo[3]);
+  const yz=.5*C*Math.max(hi[5]+hi[7],-lo[5]-lo[7]);
+  const zx=.5*C*Math.max(hi[2]+hi[6],-lo[2]-lo[6]);
+  // Gershgorin bounds for the symmetric effective stress tensor.
+  const high=max+Math.max(C*hi[0]+xy+zx,C*hi[4]+xy+yz,C*hi[8]+yz+zx);
+  const low=min+Math.min(C*lo[0]-xy-zx,C*lo[4]-xy-yz,C*lo[8]-yz-zx);
+  return high<m.ft*(1-1e-8)&&-low<.4*m.fc*(1-1e-8);
+}
+
+// Split each CSR row into strict lower and upper parts. Starting from zero
+// the forward sweep solves (D+L)x=b, so the residual is just -Ux.
+// The last sweep also gives the elastic action needed by GMRES:
+// A x_new = b + L(x_new - x_before_backward).
+function adaptiveCycle3D(levels,k=0){
+  const g=levels[k],rows=rows3D(g);
+  if(k===levels.length-1)return bottomSolver(rows,g);
+  const {start,diag,J,A}=rows,mid=new Int32Array(g.size);
+  for(let i=0;i<g.size;i++){
+    let split=start[i];
+    for(let j=split;j<start[i+1];j++)if(J[j]<i){
+      const a=A[split],col=J[split];
+      A[split]=A[j];J[split]=J[j];A[j]=a;J[j]=col;split++;
+    }
+    mid[i]=split;
+  }
+  const coarse=levels[k+1],bc=zeros(coarse.size),xc=zeros(coarse.size),change=zeros(g.size);
+  const next=adaptiveCycle3D(levels,k+1);
+  return (b,x,action)=>{
+    for(let i=0;i<g.size;i++){
+      let s=b[i];
+      for(let j=start[i];j<mid[i];j++)s-=A[j]*x[J[j]];
+      x[i]=s*diag[i];
+    }
+    bc.fill(0);
+    for(let i=0;i<g.size;i++)if(diag[i]){
+      let r=0;
+      for(let j=mid[i];j<start[i+1];j++)r-=A[j]*x[J[j]];
+      const list=g.transfer[Math.floor(i/3)],w=r/list.length;
+      for(let j=0;j<list.length;j++)bc[3*list[j]+i%3]+=w;
+    }
+    next(bc,xc);
+    for(let i=0;i<g.size;i++)if(diag[i]){
+      const list=g.transfer[Math.floor(i/3)];
+      let s=0;
+      for(let j=0;j<list.length;j++)s+=xc[3*list[j]+i%3];
+      x[i]+=s/list.length;
+    }
+    for(let i=g.size-1;i>=0;i--){
+      let s=b[i];
+      for(let j=start[i];j<start[i+1];j++)s-=A[j]*x[J[j]];
+      change[i]=s*diag[i]-x[i];x[i]=s*diag[i];
+    }
+    if(action)for(let i=0;i<g.size;i++){
+      let s=b[i];
+      for(let j=start[i];j<mid[i];j++)s+=A[j]*change[J[j]];
+      action[i]=s;
+    }
+    return true;
+  };
+}
+
+"use strict";
+
+// Add only the nonlinear stress difference. The elastic operator already
+// supplies the virgin matrix, bar and displacement-stabilization forces.
+function scatterStress3D(c,h,d,out){
+  const w=h*h/4;
+  for(let j=0;j<8;j++){
+    const [x,y,z]=signs3[j],i=3*c.v[j];
+    out[i]+=w*(x*d[0]+y*d[3]+z*d[5]);
+    out[i+1]+=w*(x*d[3]+y*d[1]+z*d[4]);
+    out[i+2]+=w*(x*d[5]+y*d[4]+z*d[2]);
+  }
+}
+
+const centerRule=[{strain:strain3D,scatter:scatterStress3D}];
+function trial3D(g,p,u,committed,force,rule,update,adaptive){
+  const internal=zeros(g.size),points=new Array(g.cells.length*rule.length),local=zeros(24);
+  const reduce=adaptive&&rule.length>1,lo=zeros(9),hi=zeros(9);
+  const counts=adaptive?new Uint8Array(g.cells.length):null;
+  const pinned=reduce?new Uint8Array(g.cells.length):null;
+  forces3D(g,u,internal,true);
+  for(let i=0;i<g.cells.length;i++){
+    const c=g.cells[i],m=p.materials[c.region-1];
+    if(m.law==="steel")continue;
+    gather3D(c.v,u,local);
+    if(reduce&&!committed.pinned?.[i]){
+      edgeBounds3D(local,g.h,lo,hi);
+      if(elasticBox3D(m,lo,hi)){
+        const k=i*rule.length;
+        const pt=update(m,strain3D(local,g.h),g.h,committed[k]);
+        if(!pt.damageActive){points[k]=pt;counts[i]=1;continue}
+      }
+    }
+    if(counts)counts[i]=rule.length;
+    for(let j=0;j<rule.length;j++){
+      const k=i*rule.length+j;
+      const strain=rule[j].strain(local,g.h);
+      const pt=update(m,strain,g.h,committed[k]);
+      pt.strain=strain;points[k]=pt;
+      if(pt.damageActive){
+        if(pinned)pinned[i]=1;
+        rule[j].scatter(c,g.h,pt.delta,internal);
+      }
+    }
+  }
+  const residual=zeros(g.size);
+  let scale2=0;
+  for(let i=0;i<g.size;i++){
+    if(!g.locked[i]){
+      residual[i]=force[i]-internal[i];
+      scale2+=force[i]*force[i];
+    }else if(g.drive[i])scale2+=internal[i]*internal[i];
+  }
+  const scale=Math.max(1,Math.sqrt(scale2));
+  return {u,internal,points,counts,pinned,residual,scale,error:Math.sqrt(dot(residual,residual))/scale};
+}
+
+// The material derivative need not be symmetric or positive after softening.
+// Differentiate only the nonlinear part with history held fixed.
+function jacobian3D(g,p,trial,committed,rule){
+  const active=[];
+  trial.points.forEach((pt,i)=>{
+    if(!pt.damageActive)return;
+    const c=g.cells[Math.floor(i/rule.length)],m=p.materials[c.region-1];
+    const analytic=pt.system&&materialTangent3D(m,pt,g.h,committed[i]);
+    const D=analytic||zeros(36);
+    if(!analytic)for(let j=0;j<6;j++){
+      const e=pt.strain.slice(),step=Math.max(1e-10,Math.abs(e[j])*1e-6);
+      e[j]+=step;
+      const d=concrete3D(m,e,g.h,committed[i]).delta;
+      for(let a=0;a<6;a++)D[6*j+a]=(d[a]-pt.delta[a])/step;
+    }
+    active.push({c,D,q:rule[i%rule.length]});
+  });
+  const local=zeros(24),d=zeros(6);
+  return (v,out,hasElastic)=>{
+    if(!hasElastic)forces3D(g,v,out,true);
+    let previous=null;
+    for(let i=0;i<active.length;i++){
+      const {c,D,q}=active[i];
+      if(c!==previous){gather3D(c.v,v,local);previous=c}
+      const e=q.strain(local,g.h);
+      for(let k=0;k<6;k++)d[k]=D[k]*e[0]+D[6+k]*e[1]+D[12+k]*e[2]+D[18+k]*e[3]+D[24+k]*e[4]+D[30+k]*e[5];
+      q.scatter(c,g.h,d,out);
+    }
+    for(let i=0;i<out.length;i++)if(g.locked[i])out[i]=0;
+  };
+}
+
+// Right-preconditioned GMRES. A V-cycle uses the original elastic hierarchy.
+// Use a bounded Krylov space and check the actual nonlinear residual outside.
+function correction3D(apply,pre,rhs,limit,tol,work){
+  const beta=Math.sqrt(dot(rhs,rhs));
+  const {V,Z}=work,H=[],cos=[],sin=[],y=zeros(limit+1);
+  V[0]??=zeros(rhs.length);
+  for(let k=0;k<rhs.length;k++)V[0][k]=rhs[k]/beta;
+  y[0]=beta;
+  let n=0;
+  for(let j=0;j<limit;j++){
+    const z=Z[j]??=zeros(rhs.length),w=V[j+1]??=zeros(rhs.length),col=zeros(j+2);
+    const hasElastic=pre(V[j],z,w);apply(z,w,hasElastic);
+    for(let i=0;i<=j;i++){
+      col[i]=dot(w,V[i]);axpy(w,-col[i],V[i]);
+    }
+    const length=Math.sqrt(dot(w,w));col[j+1]=length;
+    for(let i=0;i<j;i++){
+      const a=col[i],b=col[i+1];
+      col[i]=cos[i]*a+sin[i]*b;
+      col[i+1]=cos[i]*b-sin[i]*a;
+    }
+    const d=Math.hypot(col[j],length);
+    if(!(d>1e-15))return null;
+    cos.push(col[j]/d);sin.push(length/d);
+    col[j]=d;H.push(col);
+    y[j+1]=-sin[j]*y[j];y[j]*=cos[j];n=j+1;
+    if(Math.abs(y[j+1])<=tol*beta)break;
+    for(let k=0;k<w.length;k++)w[k]/=length;
+  }
+  const du=zeros(rhs.length);
+  for(let i=n-1;i>=0;i--){
+    for(let j=i+1;j<n;j++)y[i]-=H[j][i]*y[j];
+    y[i]/=H[i][i];axpy(du,y[i],Z[i]);
+  }
+  return {du,n};
+}
+
+// Store material memory compactly for slider replay. Reactions and u are
+// retained at accepted states only. Trial strains never update this buffer.
+function pack3D(points,nq,counts){
+  const offsets=counts?new Uint32Array(counts.length+1):null;
+  if(counts)for(let i=0;i<counts.length;i++)offsets[i+1]=offsets[i]+counts[i];
+  const history=zeros(11*(offsets?offsets[counts.length]:points.length));
+  let cracked=0,crushed=0,yielded=0,maxOpening=0,maxPlastic=0;
+  const hits={cracked:0,crushed:0,yielded:0};
+  let a=-1,b=-1,d=-1;
+  points.forEach((pt,i)=>{
+    const s=pt.state;
+    const cell=Math.floor(i/nq),index=offsets?offsets[cell]+i%nq:i;
+    history.set([s.kt,s.kc,...s.plastic,...s.acc,...s.normal],11*index);
+    if(pt.cracked){hits.cracked++;if(a!==cell){cracked++;a=cell}}
+    if(pt.crushed){hits.crushed++;if(b!==cell){crushed++;b=cell}}
+    if(pt.yielded){hits.yielded++;if(d!==cell){yielded++;d=cell}}
+    maxOpening=Math.max(maxOpening,pt.opening);maxPlastic=Math.max(maxPlastic,pt.plasticMax);
+  });
+  return {history,counts,offsets,hits,cracked,crushed,yielded,maxOpening,maxPlastic};
+}
+
+// Cell stresses are volume averages. Keep local maxima and sample fractions
+// separately, so an isolated event cannot disappear through averaging.
+function combineSamples3D(samples){
+  const first=samples[0],n=samples.length;
+  const mean=key=>first[key].map((_,i)=>samples.reduce((a,s)=>a+s[key][i],0)/n);
+  const largest=values=>values.reduce((a,b)=>Math.abs(b)>Math.abs(a)?b:a);
+  const result={stress:mean("stress"),matrix:mean("matrix"),
+    bars:first.bars.map((_,i)=>largest(samples.map(s=>s.bars[i])))};
+  for(const k of ["cracked","crushed","yielded"]){
+    result[k+"Fraction"]=samples.filter(s=>s[k]).length/n;
+    result[k]=result[k+"Fraction"]>0;
+  }
+  for(const k of ["dt","dc","opening","plasticMax"])result[k]=Math.max(...samples.map(s=>s[k]));
+  const peak=samples.reduce((a,b)=>b.opening>a.opening||b.opening===a.opening&&b.dt>a.dt?b:a);
+  result.state={normal:peak.state.normal};
+  for(const k of ["kc","kt"])result.state[k]=Math.max(...samples.map(s=>s.state[k]));
+  for(const k of ["acc","plastic"])result.state[k]=first.state[k].map((_,i)=>largest(samples.map(s=>s.state[k][i])));
+  return result;
+}
+
+function stage3D(r,p,index){
+  const stage=r.stages[index],local=zeros(24);
+  if(!stage)throw Error("Invalid accepted stage.");
+  const rule=samplingRule3D(r.h,r.mask);
+  const points=r.cells.map((c,i)=>{
+    const m=p.materials[c.region-1];
+    if(m.law==="steel")return null;
+    gather3D(c.v,stage.u,local);
+    const localRule=stage.counts?.[i]===1?centerRule:rule;
+    return combineSamples3D(localRule.map((q,j)=>{
+      const a=stage.history,k=((stage.offsets?.[i]??i*r.nq)+j)*11;
+      const memory={kt:a[k],kc:a[k+1],plastic:Array.from(a.subarray(k+2,k+5)),
+        acc:Array.from(a.subarray(k+5,k+8)),normal:Array.from(a.subarray(k+8,k+11))};
+      return concrete3D(m,q.strain(local,r.h),r.h,memory);
+    }));
+  });
+  const values=output3D(r,p,stage.u,points);
+  values.forEach((v,i)=>{v.samples=stage.counts?.[i]??(points[i]?r.nq:0)});
+  return {...stage,force:r.pattern.map(x=>x*stage.factor),values};
+}
+
+function solvePath3D(p,levels,progress){
+  const r=equilibriumPath3D(p,levels,progress);
+  return Object.assign(r,stage3D(r,p,r.stages.length-1));
+}
+
+// The benchmark substitutes its own integrated stiffness and quadrature.
+// Both methods stop here before any visualization or field replay.
+function equilibriumPath3D(p,levels,progress,rule=null,stencil=null){
+  const g=levels[0],steps=p.steps??12;
+  if(!g.cells.some(c=>p.materials[c.region-1].law!=="steel"))
+    throw Error("Nonlinear analysis requires at least one concrete or masonry region.");
+  const enhanced=!rule&&p.sampling!=="center";
+  prepare3D(p,levels,stencil||(enhanced?modalStencil3D:stencil3D));
+  const rhs=zeros(g.size);
+  forces3D(g,g.drive,rhs);
+  for(let i=0;i<g.size;i++)rhs[i]=g.locked[i]?0:g.force[i]-rhs[i];
+  if(!p.drive&&!dot(rhs,rhs))throw Error("Apply a force to a free direction or prescribe motion.");
+  progress("Elastic predictor");
+  const adaptive=enhanced&&(p.sampling??"adaptive")==="adaptive";
+  const pre=adaptive?adaptiveCycle3D(levels):cycle(levels,null,rows3D);
+  const predictor=pcg((v,out)=>forces3D(g,v,out),pre,rhs,1e-10,350);
+  axpy(predictor.x,1,g.drive);
+  const update=enhanced?updateMaterial3D:concrete3D;
+  if(enhanced)for(const m of new Set(g.cells.map(c=>p.materials[c.region-1])))
+    if(m.law!=="steel")rcDamage(m,0,0,g.h);
+  const mask=rule?7:!enhanced?0:p.sampling==="full"?7:samplingMask3D(g,predictor.x);
+  rule??=samplingRule3D(g.h,mask);
+  const nq=rule.length;
+  // Account for each point's 11 scalars plus displacement and reaction vectors.
+  const memoryLimit=Math.floor(24000000/(11*nq*g.cells.length+2*g.size));
+  if(steps+1>memoryLimit)throw Error("Reduce steps, grid subdivision or sampling to fit the stored path.");
+  const stages=[],work={V:[],Z:[]};
+  let committed=[],reason="",totalCycles=predictor.it,retries=0;
+  function attempt(factor){
+    const prev=stages.at(-1),force=g.force.map(x=>x*factor);
+    const u=prev?prev.u.slice():zeros(g.size);
+    if(enhanced&&stages.length>1){
+      const last=stages.at(-2),ratio=(factor-prev.factor)/(prev.factor-last.factor);
+      for(let i=0;i<u.length;i++)u[i]+=ratio*(prev.u[i]-last.u[i]);
+    }else axpy(u,factor-(prev?.factor||0),predictor.x);
+    for(let i=0;i<u.length;i++)if(g.locked[i])u[i]=g.drive[i]*factor;
+    let trial=trial3D(g,p,u,committed,force,rule,update,adaptive),cycles=0;
+    for(let j=0;j<=24;j++){
+      if(trial.error<1e-7){
+        const balance=balance3D(g,trial.u,trial.internal,force,trial.scale);
+        if(!Number.isFinite(balance.maxU+balance.error+balance.driveForce))return false;
+        stages.push({...balance,...pack3D(trial.points,nq,trial.counts),u:trial.u,factor,cycles,iterations:j});
+        committed=trial.points.map(pt=>pt.state);
+        committed.pinned=trial.pinned;
+        progress("Equilibrated "+(factor*100).toFixed(1)+"%");
+        return true;
+      }
+      if(!Number.isFinite(trial.error)||j===24)return false;
+      // Avoid oversolving early corrections, then tighten near equilibrium.
+      const tol=enhanced?Math.min(.1,Math.max(.005,Math.sqrt(trial.error))):.005;
+      const step=correction3D(jacobian3D(g,p,trial,committed,rule),pre,trial.residual,enhanced?64:32,tol,work);
+      if(!step)return false;
+      cycles+=step.n;totalCycles+=step.n;
+      let accepted=false;
+      for(let alpha=1;alpha>=1/128;alpha/=2){
+        const next=trial.u.slice();
+        axpy(next,alpha,step.du);
+        const test=trial3D(g,p,next,committed,force,rule,update,adaptive);
+        if(test.error*test.scale<trial.error*trial.scale*(1-1e-4*alpha)){
+          trial=test;accepted=true;break;
+        }
+      }
+      if(!accepted)return false;
+    }
+  }
+  if(!attempt(0))throw Error("Failed to initialize material history.");
+  function advance(t,depth=0){
+    if(stages.length>=memoryLimit){reason="History storage limit reached.";return false}
+    if(attempt(t))return true;
+    retries++;
+    if(depth>=5){reason="No convergence at "+(100*t).toFixed(3)+"% of target. Last equilibrated step retained.";return false}
+    return advance(.5*(stages.at(-1).factor+t),depth+1)&&advance(t,depth+1);
+  }
+  for(let i=1;i<=steps;i++)if(!advance(i/steps))break;
+  if(stages.length===1)throw Error(reason);
+  return {mask,nq,adaptive,nodes:g.nodes,cells:g.cells,h:g.h,locked:g.locked,drive:g.drive,pattern:g.force,
+    grids:levels.map(l=>l.nodes.length),stages,reason,totalCycles,retries,predictorCycles:predictor.it};
+}
+</script>
+<script>"use strict";
+
+const $=k=>document.getElementById(k),number=k=>$(k).valueAsNumber;
+const engine=$("engine").textContent;
+const {check3D,example3D,extrude3D,stage3D,rcDefaults,masonry3D,readSTL3D,voxelize3D}=Function(engine+"\nreturn {check3D,example3D,extrude3D,stage3D,rcDefaults,masonry3D,readSTL3D,voxelize3D}")();
+const colors=["#4b77bf","#16a18d","#da8b20","#8364b9","#d25b62","#56a542","#826552","#337f9e","#45506a"];
+const fmt=(x,n=3)=>(Number(x.toFixed(n))||0).toLocaleString("en-US",{maximumFractionDigits:n});
+const table=rows=>"<dl>"+rows.map(([k,v])=>"<dt>"+k+"</dt><dd>"+v+"</dd>").join("")+"</dl>";
+const title=m=>m.law==="steel"?"Steel":m.law==="masonry"?"Masonry":p.analysis==="nonlinear"?"Nonlinear RC":"Uncracked RC";
+const keys=["x","y","z"],history3=[];
+let p=example3D("crackedPier"),result=null,worker=null,selected=-1,region=2,editing=null,pending=null;
+const nonlinearFields={
+  samples:["Material samples","points"],
+  crackedFraction:["Cracked volume","%"],crushedFraction:["Crushed volume","%"],yieldedFraction:["Bar yield volume","%"],
+  opening:["Crack opening","mm"],dt:["Tensile damage","%"],dc:["Compression damage","%"],
+  cracked:["Cracked cells","flag"],crushed:["Crushed cells","flag"],yielded:["Yielded bar cells","flag"],plasticMax:["Bar plastic strain","%"]
+};
+const fields={
+  ...nonlinearFields,
+  magnitude:["Displacement","mm"],ux:["X displacement","mm"],uy:["Y displacement","mm"],uz:["Z displacement","mm"],
+  vm:["Steel von Mises","MPa"],s1:["Principal stress 1","MPa"],s2:["Principal stress 2","MPa"],s3:["Principal stress 3","MPa"],
+  sx:["Normal X","MPa"],sy:["Normal Y","MPa"],sz:["Normal Z","MPa"],txy:["Shear XY","MPa"],tyz:["Shear YZ","MPa"],tzx:["Shear ZX","MPa"],
+  ratio:["Steel / yield","%"],tension:["Matrix tension / strength","%"],compression:["Matrix compression / strength","%"]
+};
+const fieldValue=(i,key=$("field").value)=>{
+  const d=result.values[i];
+  return key==="material"?result.cells[i].region:d[key]==null?null:d[key]*(fields[key][1]==="%"?100:1);
+};
+function status(text,ok=false){$("state").textContent=text;$("state").className=ok?"ok":""}
+function warn(text=""){$("alert").textContent=text;$("alert").hidden=!text}
+function stop(){worker?.terminate();worker=null;$("run").textContent="▶  Solve"}
+function resetResult(){
+  stop();result=null;selected=-1;warn();status("Ready");
+  $("path").hidden=true;$("chart").replaceChildren();
+  $("export").disabled=$("peak").disabled=$("warp").disabled=true;
+  $("warp").checked=false;$("field").replaceChildren(new Option("Material regions","material"));
+  $("cut").value="";section();
+}
+function change(fn,replace=false){
+  let next=structuredClone(p);
+  try{if(replace)next=fn;else fn(next);check3D(next)}
+  catch(e){sync();warn(e.message);return false}
+  if(history3.length>=40)history3.shift();
+  history3.push(p);p=next;editing=null;
+  if(replace){region=next.analysis==="nonlinear"?1+p.materials.findIndex(m=>m.law!=="steel"):1;region=region||1;resetBox();view("iso")}
+  $("preview").checked=false;
+  resetResult();sync();render();return true;
+}
+$("undo").onclick=()=>{
+  if(!history3.length)return;
+  p=history3.pop();editing=null;resetBox();resetResult();sync();render();
+};
+$("preset").onchange=e=>{
+  if(e.target.value)change(example3D(e.target.value),true);
+  e.target.value="";
+};
+$("resize").onclick=()=>change(q=>{
+  const [x,y,z]=["nx","ny","nz"].map(number);
+  if(![x,y,z].every(n=>Number.isInteger(n)&&n>=1&&n<=32))throw Error("Use 1–32 voxels per axis.");
+  const voxels=Array.from({length:x*y*z},(_,i)=>{
+    const a=i%x,b=Math.floor(i/x)%y,c=Math.floor(i/(x*y));
+    return a<p.nx&&b<p.ny&&c<p.nz?p.voxels[a+p.nx*(b+p.ny*c)]:0;
+  });
+  Object.assign(q,{nx:x,ny:y,nz:z,pitch:number("pitch"),voxels});
+});
+$("depth").onchange=()=>change(q=>{q.depth=+$("depth").value});
+$("analysis").onchange=()=>change(q=>{
+  if(q.drive&&$("analysis").value!=="nonlinear")throw Error("Remove the prescribed motion before switching to elastic analysis.");
+  q.analysis=$("analysis").value;
+});
+$("sampling").onchange=()=>change(q=>q.sampling=$("sampling").value);
+$("steps").onchange=()=>change(q=>{q.steps=number("steps")});
+
+function materials(){
+  $("palette").replaceChildren();
+  p.materials.forEach((m,i)=>{
+    const b=document.createElement("button");b.className=i===region-1?"active":"";
+    b.innerHTML='<i style="background:'+colors[i]+'"></i>'+(i+1)+" · "+title(m)+"<small>"+fmt(m.E)+" GPa</small>";
+    b.onclick=()=>{region=i+1;materials();tool()};
+    $("palette").append(b);
+  });
+  const m=p.materials[region-1];
+  $("law").value=m.law;$("matFields").replaceChildren();
+  const props={E:"E (GPa)",nu:"Poisson ratio"};
+  $("masonryNote").hidden=m.law!=="masonry";
+  if(m.law!=="masonry")props.fy="Yield (MPa)";
+  else {
+    Object.assign(props,{ft:"Tension (MPa)",fc:"Compression (MPa)"});
+    if(p.analysis==="nonlinear")Object.assign(props,{gf:"Gf (N/mm)",gc:"Gc (N/mm)"});
+  }
+  if(m.law==="rc")Object.assign(props,{ft:"Tension (MPa)",fc:"f′c (MPa)",r0:"ρX (%)",r1:"ρY (%)",r2:"ρZ (%)"});
+  if(m.law==="rc"&&p.analysis==="nonlinear")Object.assign(props,{gf:"Gf (N/mm)",gc:"Gc (N/mm)",hardening:"Hardening (%)"});
+  for(const [key,text] of Object.entries(props)){
+    const label=document.createElement("label"),input=document.createElement("input");
+    label.textContent=text;input.type="number";input.step="any";
+    const bar=key[0]==="r";
+    input.value=bar?m.rho[+key[1]]:m[key]??rcDefaults[key];
+    input.onchange=()=>change(q=>{
+      const mat=q.materials[region-1];
+      if(bar)mat.rho[+key[1]]=input.valueAsNumber;
+      else mat[key]=input.valueAsNumber;
+    });
+    label.append(input);$("matFields").append(label);
+  }
+}
+$("law").onchange=()=>change(q=>{q.materials[region-1]=$("law").value==="masonry"?masonry3D():example3D().materials[$("law").value==="steel"?0:1]});
+$("add").onclick=()=>{
+  if(change(q=>q.materials.push(structuredClone(q.materials[region-1])))){
+    region=p.materials.length;materials();tool();$("props").open=true;
+  }
+};
+function sync(){
+  for(const k of ["nx","ny","nz","depth","pitch"])$(k).value=p[k];
+  $("samplingRow").hidden=p.analysis!=="nonlinear";$("sampling").value=p.sampling||"adaptive";
+  $("analysis").value=p.analysis||"elastic";$("steps").value=p.steps??12;
+  $("steps").disabled=$("moveOption").disabled=p.analysis!=="nonlinear";
+  if($("moveOption").disabled&&$("action").value==="move")$("action").value="fill";
+  $("size").textContent=[p.nx,p.ny,p.nz].map(n=>fmt(n*p.pitch,1)).join(" × ")+" mm";
+  $("title").textContent="3D solid · "+fmt(p.voxels.filter(Boolean).length*p.depth**3)+" cells";
+  $("undo").disabled=!history3.length;
+  region=Math.min(region,p.materials.length);materials();tool();
+  $("conditions").replaceChildren();
+  for(const list of ["supports","loads","drive"])(list==="drive"?(p.drive?[p.drive]:[]):p[list]).forEach((c,i)=>{
+    const div=document.createElement("div"),b=document.createElement("button"),del=document.createElement("button");
+    const motion=list==="drive";
+    div.className="condition"+(motion?" motion":c.f?" load":"");
+    b.innerHTML=(motion?"Travel "+c.axis.toUpperCase()+" "+fmt(c.mm)+" mm":c.f?"F ("+c.f.map(x=>fmt(x)).join(", ")+") kN":"Lock "+c.axis.toUpperCase())+
+      "<small>("+c.a.join(",")+") → ("+c.b.join(",")+")</small>";
+    b.onclick=()=>{
+      editing={list,i};$("action").value=motion?"move":c.f?"load":"fix";
+      if(motion){$("driveAxis").value=c.axis;$("travel").value=c.mm}
+      keys.forEach((k,j)=>{
+        $("a"+k).value=c.a[j];$("b"+k).value=c.b[j];
+        if(c.f)$("f"+k).value=c.f[j];else $("lock"+k).checked=c.axis.includes(k);
+      });
+      $("preview").checked=true;tool();draw();
+    };
+    del.textContent="×";del.title="Remove condition";del.onclick=()=>change(q=>{if(motion)delete q.drive;else q[list].splice(i,1)});
+    div.append(document.createElement("i"),b,del);$("conditions").append(div);
+  });
+}
+for(const end of ["a","b"])for(const k of keys){
+  const label=document.createElement("label"),input=document.createElement("input");
+  input.type="number";input.step=1;input.min=0;input.id=end+k;
+  label.textContent=k.toUpperCase()+(end==="a"?" from":" to");
+  input.oninput=()=>{$("preview").checked=true;draw()};
+  label.append(input);$("limits").append(label);
+}
+function resetBox(){
+  for(const k of keys){$("a"+k).value=0;$("b"+k).value=p["n"+k]}
+  $("action").value="fill";$("preview").checked=false;
+}
+function endpoints(){return ["a","b"].map(end=>keys.map(k=>number(end+k)))}
+function tool(){
+  const key=$("action").value;
+  $("locks").hidden=key!=="fix";$("vector").hidden=key!=="load";
+  $("motion").hidden=key!=="move";
+  $("instruction").textContent=["fill","erase"].includes(key)?
+    "Opposite box corners in voxel units. "+(key==="fill"?"Fills with material "+region+".":"Removes solid voxels."):
+    "Hold one coordinate constant for a face, two for a line, three for a point. Forces are totals.";
+  $("apply").textContent=editing?"Update":key==="move"?(p.drive?"Replace motion":"Set motion"):key==="load"?"Add load":key==="fix"?"Add support":"Apply box";
+}
+$("action").onchange=()=>{editing=null;tool();draw()};
+$("preview").onchange=()=>draw();
+$("apply").onclick=()=>change(q=>{
+  const [a,b]=endpoints(),action=$("action").value;
+  if(![a,b].every(v=>v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<=p["n"+keys[i]])))
+    throw Error("Use integer coordinates within the voxel counts.");
+  if(action==="move"){
+    q.drive={a,b,axis:$("driveAxis").value,mm:number("travel")};
+  }else if(action==="load"||action==="fix"){
+    const list=action==="load"?q.loads:q.supports;
+    const item=action==="load"?{a,b,f:keys.map(k=>number("f"+k))}:{a,b,axis:keys.filter(k=>$("lock"+k).checked).join("")};
+    if(editing)list[editing.i]=item;else list.push(item);
+  }else{
+    const lo=a.map((x,i)=>Math.min(x,b[i])),hi=a.map((x,i)=>Math.max(x,b[i]));
+    if(a.some((v,i)=>v===b[i]))throw Error("A solid box needs nonzero dimensions in all three axes.");
+    for(let z=lo[2];z<hi[2];z++)for(let y=lo[1];y<hi[1];y++)for(let x=lo[0];x<hi[0];x++)
+      q.voxels[x+q.nx*(y+q.ny*z)]=action==="fill"?region:0;
+  }
+});
+
+function solve(){
+  if(worker){stop();status("Stopped");return}
+  resetResult();$("preview").checked=false;render();status("Preparing…");$("run").textContent="Stop";
+  const url=URL.createObjectURL(new Blob([engine,`
+onmessage=({data})=>{
+ try{
+   const start=performance.now(),r=solve3D(data,t=>postMessage({progress:t}));
+   postMessage({r,ms:performance.now()-start});
+ }catch(e){postMessage({error:e.message})}
+};`],{type:"text/javascript"}));
+  worker=new Worker(url);URL.revokeObjectURL(url);
+  const fail=t=>{stop();status("Check model");warn(t)};
+  worker.onerror=e=>fail(e.message||"Analysis worker failed.");
+  worker.onmessage=({data})=>{
+    if(data.progress){status(data.progress);return}
+    if(data.error){fail(data.error);return}
+    stop();result=data.r;result.ms=data.ms;
+    status(result.reason?"Partial path":"Converged",!result.reason);$("export").disabled=$("peak").disabled=$("warp").disabled=false;
+    const rc=result.values.some(v=>v.bars),steel=result.values.some(v=>v.vm!=null),matrix=result.values.some(v=>v.tension!=null);
+    for(const [k,[label,unit]] of Object.entries(fields)){
+      if(!result.stages&&k in nonlinearFields)continue;
+      if(!steel&&k==="vm"||!matrix&&["tension","compression"].includes(k))continue;
+      if(!rc&&(["plasticMax","yielded","yieldedFraction"].includes(k)||!steel&&k==="ratio"))continue;
+      $("field").add(new Option(label+" ("+unit+")",k));
+    }
+    $("field").value=result.yielded?"yieldedFraction":result.crushed?"crushedFraction":result.cracked?"crackedFraction":"magnitude";
+    if(result.stages){
+      $("stage").max=result.stages.length-1;
+      $("stage").value=$("stage").max;
+      $("path").hidden=false;
+    }
+    section();render();
+  };
+  worker.postMessage(p);
+}
+function showStage(i){
+  const index=Math.max(0,Math.min(i,result.stages.length-1));
+  $("stage").value=index;
+  Object.assign(result,stage3D(result,p,index));
+  render();
+}
+$("stage").oninput=()=>showStage(number("stage"));
+$("previous").onclick=()=>showStage(number("stage")-1);
+$("next").onclick=()=>showStage(number("stage")+1);
+$("chart").onclick=e=>{if(e.target.dataset.i!=null)showStage(+e.target.dataset.i)};
+function drawPath3D(){
+  const path=result.stages,i=number("stage");
+  $("previous").disabled=i===0;$("next").disabled=i===path.length-1;
+  $("pathLabel").textContent="Step "+i+" / "+(path.length-1)+" · "+fmt(result.factor*100,2)+"% of target";
+  $("counts").textContent=p.drive?"Travel "+fmt(p.drive.mm*result.factor,5)+" mm":"Force control";
+  const xs=path.map(s=>p.drive?Math.abs(p.drive.mm*s.factor):s.maxU);
+  const ys=path.map(s=>p.drive?Math.abs(s.driveForce):s.factor*100);
+  const maxX=Math.max(...xs),maxY=Math.max(...ys);
+  const X=j=>44+147*xs[j]/(maxX||1),Y=j=>92-76*ys[j]/(maxY||1);
+  $("chart").innerHTML="<strong>"+(p.drive?"Reaction vs travel · absolute":"Load vs max displacement")+
+    '</strong><svg viewBox="0 0 212 124"><text x="0" y="11">'+(p.drive?"kN":"%")+'</text>'+
+    '<text x="39" text-anchor="end" y="23">'+fmt(maxY,1)+'</text><text x="30" y="96">0</text>'+
+    '<path stroke="#dde4ea" d="M44 16H191M44 54H191M44 92H191"/><polyline stroke="#1654c4" stroke-width="2" fill="none" points="'+
+    path.map((_,j)=>X(j)+","+Y(j)).join(" ")+'"/>'+path.map((_,j)=>'<circle data-i="'+j+'" cx="'+X(j)+'" cy="'+Y(j)+'" r="'+
+    (i===j?5:2.5)+'" fill="'+(i===j?"#de5d17":"#1654c4")+'"/>').join("")+
+    '<text x="42" y="110">0</text><text x="112" y="110">mm</text><text x="204" text-anchor="end" y="110">'+fmt(maxX,4)+'</text></svg>';
+}
+function render(){
+  if(!result){
+    $("response").innerHTML="<small>Solve to view stresses and movements in all three axes.</small>";
+    $("probe").innerHTML="<small>Preview boxes in the editor. Inspect cell values after solving.</small>";
+    $("balance").innerHTML=table([["Active voxels",p.voxels.filter(Boolean).length],["Cell size",fmt(p.pitch/p.depth)+" mm"]]);
+  }else{
+    const r=result,peak=k=>r.values.reduce((v,d)=>Math.max(v,d[k]||0),0);
+    const metrics=[];
+    if(r.values.some(v=>v.ratio!=null))metrics.push(["Steel / yield",fmt(peak("ratio")*100,1)+"%"]);
+    if(r.values.some(v=>v.vm!=null))metrics.unshift(["Peak von Mises",fmt(peak("vm"),2)+" MPa"]);
+    if(r.stages){
+      const matrix=r.values.filter(v=>v.dt!=null).length;
+      const reinforced=r.cells.filter(c=>{
+        const m=p.materials[c.region-1];
+        return m.law==="rc"&&m.rho.some(x=>x>0);
+      }).length;
+      const frac=(event,n)=>fmt(100*r.hits[event]/(r.nq*n),2)+"%";
+      metrics.push(["Cracked volume",frac("cracked",matrix)],["Crushed volume",frac("crushed",matrix)]);
+      if(reinforced)metrics.push(["Bar yield volume",frac("yielded",reinforced)]);
+      if(r.maxOpening)metrics.push(["Max opening",fmt(r.maxOpening,5)+" mm"]);
+      const samples=r.offsets?r.offsets.at(-1):matrix*r.nq;
+      metrics.push(["Avg. points / cell",fmt(samples/matrix,2)]);
+      if(r.adaptive&&r.nq>1)metrics.push([r.nq+"-point cells",fmt((samples-matrix)/(r.nq-1))]);
+      if(p.drive)metrics.push(["Drive reaction",fmt(r.driveForce,2)+" kN"]);
+      drawPath3D();
+    }else if(r.values.some(v=>v.tension!=null))metrics.push(["Matrix tension / limit",fmt(peak("tension")*100,1)+"%"],["Matrix compression / limit",fmt(peak("compression")*100,1)+"%"]);
+    $("response").innerHTML="<b>"+fmt(r.maxU,5)+" mm</b><small>Maximum nodal displacement</small>"+table(metrics);
+    const flags=r.reason?[r.reason]:[];
+    if(!r.stages&&peak("tension")>=1)flags.push("Matrix tensile strength exceeded. Choose nonlinear mode to analyse cracking.");
+    if(!r.stages&&peak("compression")>=1)flags.push("Matrix compression exceeds the input strength.");
+    if(r.values.some(v=>v.ratio>=1&&(!r.stages||!v.bars)))flags.push("Yield stress reached in an elastic material.");
+    warn(flags.join(" "));
+    $("balance").innerHTML=table([...r.total.map((v,i)=>["Support "+keys[i].toUpperCase(),fmt(v-(p.drive?.axis===keys[i]?r.driveForce:0))+" kN"]),
+      ["Moment error",Math.hypot(...r.moment).toExponential(1)+" kN·m"],["Relative residual",r.error.toExponential(2)],
+      ["V-cycles",r.totalCycles??r.cycles],["Grid levels",r.grids.length],["Nodes",fmt(r.nodes.length)],["Solve time",fmt(r.ms,0)+" ms"]]);
+  }
+  draw();
+}
+function inspect(id){
+  if(!result)return;
+  if(id<0){$("probe").innerHTML="<small>No active cells in this section.</small>";return}
+  const c=result.cells[id],v=result.values[id],m=p.materials[c.region-1];
+  const loc=keys.map(k=>fmt((c[k]+.5)*result.h,2)).join(", ");
+  const rows=[["Ux",fmt(v.ux,5)+" mm"],["Uy",fmt(v.uy,5)+" mm"],["Uz",fmt(v.uz,5)+" mm"]];
+  const field=$("field").value;
+  if(field!=="material"){
+    const value=fieldValue(id);
+    rows.unshift(["Field value",value==null?"—":fields[field][1]==="flag"?(value?"Yes":"No"):fmt(value,5)+" "+fields[field][1]]);
+  }
+  for(const [label,k] of [["σx","sx"],["σy","sy"],["σz","sz"],["τxy","txy"],["τyz","tyz"],["τzx","tzx"]])
+    rows.push([label,fmt(v[k])+" MPa"]);
+  if(v.samples)rows.push(["Material samples",v.samples]);
+  if(v.bars)rows.push(["Bar stress (MPa)",v.bars.map((x,i)=>m.rho[i]?fmt(x,1):"–").join(" / ")]);
+  else if(v.vm!=null)rows.push(["von Mises",fmt(v.vm)+" MPa"]);
+  if(v.dt!=null)rows.push(["Opening",fmt(v.opening,5)+" mm"],["Damage T / C",fmt(v.dt*100,1)+" / "+fmt(v.dc*100,1)+"%"],
+    ...(v.bars?[["Bar plastic strain",fmt(v.plasticMax*100,4)+"%"]]:[]),["History",[v.cracked&&"Crack",v.crushed&&"Crush",v.yielded&&"Yield"].filter(Boolean).join(", ")||"No events"]);
+  $("probe").innerHTML="<strong>#"+(id+1)+" · "+title(m)+"</strong><small>Centre ("+loc+") mm</small>"+table(rows);
+}
+function download(name,data){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([data],{type:"text/plain;charset=utf-8"}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$("save").onclick=()=>download("solid.json",JSON.stringify(p,null,2));
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    if(/\.stl$/i.test(file.name)){
+      pending=readSTL3D(new Uint8Array(await file.arrayBuffer()));
+      $("meshError").textContent="";$("meshImport").showModal();return;
+    }
+    const q=JSON.parse(await file.text());
+    if(q.format==="multigrid-domain-1"){
+      pending=q;$("fromPitch").textContent=q.pitch;$("extrusion").showModal();
+    }else change(check3D(q),true);
+  }catch(e){warn(e.message)}
+  $("file").value="";
+};
+$("meshCancel").onclick=()=>$("meshImport").close();
+$("meshImport").onclose=()=>{pending=null};
+$("meshApply").onclick=()=>{
+  try{
+    const q=voxelize3D([pending],{scale:number("meshScale"),material:$("meshLaw").value,
+      pitch:$("meshPitch").value?number("meshPitch"):undefined});
+    if(change(q,true))$("meshImport").close();
+  }catch(e){$("meshError").textContent=e.message}
+};
+$("back").onclick=()=>$("extrusion").close();
+$("convert").onclick=()=>{
+  $("extrusion").close();
+  try{change(extrude3D(pending,number("layers")),true)}
+  catch(e){warn(e.message)}
+};
+$("help").onclick=()=>$("method").showModal();
+$("run").onclick=solve;
+$("export").onclick=()=>{
+  const r=result,rows=[];
+  if(r.stages){
+    rows.push("stage,factor,max_u_mm,travel_mm,drive_kN,total_rx_kN,total_ry_kN,total_rz_kN,cracked_cells,crushed_cells,bar_yield_cells,max_opening_mm,max_accumulated_bar_strain,residual,newton_iterations,correction_cycles,maximum_samples_per_cell,material_samples,cracked_samples,crushed_samples,yielded_samples");
+    const reinforced=r.values.some(v=>v.bars),matrix=r.values.filter(v=>v.dt!=null).length;
+    r.stages.forEach((s,i)=>rows.push([i,s.factor,s.maxU,p.drive?p.drive.mm*s.factor:null,p.drive?s.driveForce:null,...s.total,
+      s.cracked,s.crushed,reinforced?s.yielded:null,s.maxOpening,reinforced?s.maxPlastic:null,s.error,s.iterations,s.cycles,r.nq,s.offsets?.at(-1)??matrix*r.nq,s.hits.cracked,s.hits.crushed,reinforced?s.hits.yielded:null].join(",")));
+    rows.push("","selected_stage,"+number("stage"),"");
+  }
+  rows.push("cell,material,x_mm,y_mm,z_mm,ux_mm,uy_mm,uz_mm,sx_MPa,sy_MPa,sz_MPa,txy_MPa,tyz_MPa,tzx_MPa,s1_MPa,s2_MPa,s3_MPa,vm_steel_MPa,ex,ey,ez,gxy,gyz,gzx,steel_ratio,concrete_tension_ratio,concrete_compression_ratio,bar_x_MPa,bar_y_MPa,bar_z_MPa,cracked,crushed,yielded,tensile_damage,compression_damage,opening_mm,normal_x,normal_y,normal_z,plastic_x,plastic_y,plastic_z,acc_x,acc_y,acc_z,cracked_fraction,crushed_fraction,yielded_fraction,material_samples");
+  r.cells.forEach((c,i)=>{
+    const d=r.values[i],m=p.materials[c.region-1];
+    rows.push([i+1,c.region,...keys.map(k=>(c[k]+.5)*r.h),d.ux,d.uy,d.uz,d.sx,d.sy,d.sz,d.txy,d.tyz,d.tzx,d.s1,d.s2,d.s3,d.vm,
+      ...d.strain,d.ratio,d.tension,d.compression,...keys.map((_,j)=>m.law==="rc"&&m.rho[j]?d.bars[j]:null),
+      d.cracked,d.crushed,d.yielded,d.dt,d.dc,d.opening,...(d.normal||[null,null,null]),...(d.plastic||[null,null,null]),...(d.acc||[null,null,null]),d.crackedFraction,d.crushedFraction,d.yieldedFraction,d.samples].join(","));
+  });
+  rows.push("","node,x_mm,y_mm,z_mm,ux_mm,uy_mm,uz_mm,fx_kN,fy_kN,fz_kN,lock_x,lock_y,lock_z,rx_kN,ry_kN,rz_kN");
+  r.nodes.forEach(({x,y,z},i)=>{
+    const triplet=(a,k=1)=>[0,1,2].map(j=>a[3*i+j]/k);
+    rows.push([i+1,x,y,z,...triplet(r.u),...triplet(r.force,1000),...triplet(r.locked),...triplet(r.reaction,1000)].join(","));
+  });
+  download(r.stages?"solid-step-"+number("stage")+".csv":"solid.csv",rows.join("\r\n"));
+};
+
+"use strict";
+const canvas=$("map"),ctx=canvas.getContext("2d");
+let yaw=.64,elevation=.47,zoom=1,pan=[0,0],hits=[],drag=null,queued=false;
+const corners=Array.from({length:8},(_,i)=>[i&1,(i>>1)&1,i>>2]);
+const faces=[[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6],[0,1,3,2],[4,5,7,6]];
+const palette=[[29,52,137],[28,108,199],[20,174,185],[109,211,152],[246,229,102],[243,132,43],[178,32,50]];
+const diverging=[[28,58,150],[31,130,201],[129,207,235],[236,241,237],[255,200,128],[229,90,42],[157,19,48]];
+function ramp(v,scale){
+  const a=Math.min(1,Math.max(0,v))*(scale.length-1),j=Math.min(Math.floor(a),scale.length-2);
+  return scale[j].map((x,k)=>x+(scale[j+1][k]-x)*(a-j));
+}
+const rgb=(a,m=1)=>"rgb("+a.map(v=>Math.round(v*m)).join(",")+")";
+function section(){
+  const axis=$("cut").value;
+  const n=axis?p["n"+axis]*(result?p.depth:1):1;
+  $("slider").disabled=!axis;$("slider").max=n;$("slider").value=Math.ceil(n/2);
+  selected=-1;
+}
+function view(name){
+  if(name==="iso"){yaw=.64;elevation=.47}
+  if(name==="front"){yaw=0;elevation=0}
+  if(name==="top"){yaw=0;elevation=Math.PI/2}
+  if(name==="side"){yaw=Math.PI/2;elevation=0}
+  pan=[0,0];zoom=1;
+}
+function paint(){
+  if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;draw()})}
+}
+function draw(){
+  const W=canvas.clientWidth,H=canvas.clientHeight,dpr=devicePixelRatio||1;
+  if(W<80||H<80)return;
+  canvas.width=W*dpr;canvas.height=H*dpr;ctx.scale(dpr,dpr);
+  ctx.font="12px Segoe UI";ctx.textAlign="center";ctx.lineJoin="round";
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),ce=Math.cos(elevation),se=Math.sin(elevation);
+  const camera=[sa*ce,-ca*ce,se],right=[ca,sa,0],up=[-sa*se,ca*se,ce];
+  const dims=[p.nx,p.ny,p.nz];
+  const span=a=>a.reduce((s,v,j)=>s+Math.abs(v)*dims[j],0);
+  const size=zoom*Math.min((W-95)/span(right),(H-112)/span(up));
+  function project(x,y,z){
+    x-=p.nx/2;y-=p.ny/2;z-=p.nz/2;
+    return [W/2+pan[0]+size*(ca*x+sa*y),H/2+pan[1]-size*(-sa*se*x+ca*se*y+ce*z),sa*ce*x-ca*ce*y+se*z];
+  }
+  function line(a,b,color,width=1){
+    ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+  }
+  function box(a,b,color){
+    const pts=corners.map(c=>project(...c.map((v,i)=>v?b[i]:a[i])));
+    for(let j=0;j<8;j++)for(const k of [1,2,4])if(!(j&k))line(pts[j],pts[j+k],color,1.4);
+    return pts;
+  }
+  const cut=$("cut").value,limit=+$("slider").value;
+  const n=result?p.depth:1,step=p.pitch/n;
+  $("slice").textContent=cut?cut.toUpperCase()+" ≤ "+fmt(limit*step)+" mm":"";
+  const amp=result&&$("warp").checked&&result.maxU?Math.min(5000,.065*p.pitch*Math.max(...dims)/result.maxU):0;
+  $("coord").textContent=amp?"Deformation ×"+fmt(amp,1):"";
+  const nodes=result?.nodes.map(({x,y,z},i)=>project((x+amp*result.u[i*3])/p.pitch,(y+amp*result.u[3*i+1])/p.pitch,(z+amp*result.u[3*i+2])/p.pitch));
+  const cells=result?.cells||p.voxels.flatMap((region,i)=>region?[{region,x:i%p.nx,y:Math.floor(i/p.nx)%p.ny,z:Math.floor(i/(p.nx*p.ny))}]:[]);
+  const field=$("field").value,mat=field==="material";
+  const visible=c=>!cut||c[cut]<limit;
+  const code=(x,y,z)=>x+1+(p.nx*n+2)*(y+1+(p.ny*n+2)*(z+1));
+  const solid=new Set(),surface=[];
+  let hi=0,neg=false,peak=-1,na=false;
+  cells.forEach((c,i)=>{
+    if(!visible(c))return;
+    solid.add(code(c.x,c.y,c.z));
+    const v=mat?0:fieldValue(i);
+    if(v==null){na=true;return}
+    if(v<0)neg=true;
+    if(peak<0||Math.abs(v)>hi){peak=i;hi=Math.abs(v)}
+  });
+  if(field==="samples")hi=result.nq;
+  if(field==="dt"||field==="dc"||field.endsWith("Fraction"))hi=100;
+  if(!mat&&fields[field][1]==="flag")hi=1;
+  const scale=neg?diverging:palette,lo=neg?-hi:0;
+  const pick=selected<0?peak:selected;
+  if(!cells.length||$("preview").checked)box([0,0,0],dims,"#92a6bd88");
+  cells.forEach((c,i)=>{
+    if(!visible(c))return;
+    const pos=[c.x,c.y,c.z],v=mat?0:fieldValue(i);
+    const base=mat?colors[c.region-1].slice(1).match(/../g).map(t=>parseInt(t,16)):
+      v==null?[198,209,222]:ramp(hi?(v-lo)/(hi-lo):0,scale);
+    for(let j=0;j<3;j++){
+      if(Math.abs(camera[j])<1e-7)continue;
+      const dir=camera[j]>0?1:-1;
+      pos[j]+=dir;
+      const hidden=solid.has(code(...pos));
+      pos[j]-=dir;
+      if(hidden)continue;
+      const ids=faces[2*j+(dir>0?1:0)];
+      const pts=ids.map(k=>nodes?nodes[c.v[k]]:project(...corners[k].map((d,a)=>pos[a]+d)));
+      const depth=pts.reduce((s,q)=>s+q[2],0);
+      surface.push({pts,depth,i,axis:j,tone:rgb(base,mat?[.77,.92,1][j]:[.88,.96,1][j])});
+    }
+  });
+  surface.sort((a,b)=>a.depth-b.depth);
+  hits=[];
+  for(const f of surface){
+    const path=new Path2D();
+    f.pts.forEach(q=>path.lineTo(q[0],q[1]));path.closePath();
+    hits.push([path,f.i]);
+    ctx.fillStyle=f.tone;ctx.fill(path);
+    ctx.strokeStyle=$("lines").checked||!result?"#16365350":f.tone;ctx.lineWidth=.8;ctx.stroke(path);
+    if(field==="opening"&&result.values[f.i].opening>0){
+      // Trace of the peak tensile plane on this exposed cell face.
+      const normal=result.values[f.i].normal;
+      const a=(f.axis+1)%3,b=(f.axis+2)%3;
+      const dx=right[a]*normal[b]-right[b]*normal[a],dy=up[b]*normal[a]-up[a]*normal[b];
+      const length=Math.hypot(normal[a],normal[b]);
+      if(length>1e-6){
+        const x=f.pts.reduce((s,v)=>s+v[0]/4,0),y=f.pts.reduce((s,v)=>s+v[1]/4,0);
+        const radius=size*.42/(length*n);
+        line([x-radius*dx,y-radius*dy],[x+radius*dx,y+radius*dy],"#fff",1.3);
+      }
+    }
+    if(result&&f.i===pick){ctx.strokeStyle="#142738";ctx.lineWidth=1.6;ctx.stroke(path)}
+  }
+  if($("bc").checked){
+    for(const c of p.supports){
+      const pts=box(c.a,c.b,"#006457");
+      for(const pt of pts){
+        ctx.beginPath();ctx.arc(pt[0],pt[1],3.4,0,2*Math.PI);ctx.fillStyle="#00b695";ctx.fill();ctx.strokeStyle="#005749";ctx.stroke();
+      }
+    }
+    const conditions=p.loads.slice();
+    if(p.drive)conditions.push({...p.drive,f:keys.map(k=>p.drive.axis===k?p.drive.mm:0)});
+    for(const c of conditions){
+      const red=c.mm?"#923dca":"#d85413",norm=Math.hypot(...c.f);
+      if(!norm)continue;
+      const end=box(c.a,c.b,red);
+      const starts=corners.map(v=>project(...v.map((b,i)=>(b?c.b[i]:c.a[i])-c.f[i]*32/(norm*size))));
+      for(let j=0;j<8;j++){
+        if(corners[j].some((v,i)=>v&&c.a[i]===c.b[i]))continue;
+        const a=starts[j],b=end[j],alpha=Math.atan2(b[1]-a[1],b[0]-a[0]);
+        if(Math.hypot(a[0]-b[0],a[1]-b[1])<4){
+          ctx.fillStyle=red;ctx.fillText(a[2]>b[2]?"⊗":"⊙",b[0],b[1]);continue;
+        }
+        line(a,b,red,2.2);
+        for(const s of [-.5,.5])line(b,[b[0]-8*Math.cos(alpha+s),b[1]-8*Math.sin(alpha+s)],red,2.2);
+      }
+    }
+  }
+  if($("preview").checked){
+    const [a,b]=endpoints();
+    if([...a,...b].every(Number.isFinite)){
+      ctx.setLineDash([5,3]);const pts=box(a,b,"#b21d92");ctx.setLineDash([]);
+      for(const q of pts){ctx.fillStyle="#b21d92";ctx.fillRect(q[0]-2.5,q[1]-2.5,5,5)}
+    }
+  }
+  for(let i=0;i<3;i++){
+    const origin=[46,H-58],col=["#c34337","#06836e","#174ac5"][i];
+    line(origin,[46+right[i]*25,H-58-up[i]*25],col,2);
+    ctx.fillStyle=col;ctx.fillText(keys[i].toUpperCase(),46+right[i]*35,H-54-up[i]*35);
+  }
+  if(mat){
+    $("scale").innerHTML=p.materials.map((m,i)=>'<span class="key"><i style="background:'+colors[i]+'"></i>'+(i+1)+" · "+title(m)+"</span>").join("");
+  }else{
+    const stops=hi?scale:[scale[0],scale[0]];
+    $("scale").innerHTML='<div class="bar" style="background:linear-gradient(90deg,'+stops.map(v=>rgb(v)).join(",")+')"></div><div class="row"><span>'+fmt(lo,5)+'</span><span>'+fields[field][1]+(na?" · grey = N/A":"")+'</span><span>'+fmt(hi,5)+'</span></div>';
+  }
+  if(result)inspect(pick);
+}
+canvas.onpointerdown=e=>{
+  if(e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,yaw,elevation,pan,shift:e.shiftKey};
+};
+canvas.onpointermove=e=>{
+  if(!drag)return;
+  const x=e.clientX-drag.x,y=e.clientY-drag.y;
+  if(drag.shift)pan=[drag.pan[0]+x,drag.pan[1]+y];
+  else {yaw=drag.yaw+x*.009;elevation=Math.max(-Math.PI/2,Math.min(Math.PI/2,drag.elevation+y*.009))}
+  paint();
+};
+canvas.onpointerup=e=>{
+  if(drag&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4&&result){
+    const d=devicePixelRatio||1;
+    for(let k=hits.length-1;k>=0;k--)if(ctx.isPointInPath(hits[k][0],e.offsetX*d,e.offsetY*d)){
+      selected=hits[k][1];paint();break;
+    }
+  }
+  drag=null;
+};
+canvas.onpointercancel=()=>{drag=null};
+canvas.addEventListener("wheel",e=>{
+  e.preventDefault();zoom=Math.max(.25,Math.min(6,zoom*Math.exp(-.001*e.deltaY)));paint();
+},{passive:false});
+for(const b of document.querySelectorAll("[data-view]"))b.onclick=()=>{view(b.dataset.view);draw()};
+$("fit").onclick=()=>{view();draw()};
+$("cut").onchange=()=>{section();draw()};
+$("slider").oninput=()=>{selected=-1;paint()};
+$("lines").onchange=$("warp").onchange=$("bc").onchange=paint;
+$("field").onchange=$("peak").onclick=()=>{selected=-1;draw()};
+new ResizeObserver(paint).observe($("plot"));
+resetBox();sync();solve();
+</script>
+</html>

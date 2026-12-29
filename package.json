@@ -1,0 +1,15 @@
+{
+  "name": "multigrid-solids",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test && node build.mjs --check && node report3d.mjs --check",
+    "build": "node build.mjs && node report3d.mjs",
+    "benchmark": "node benchmark3d.mjs && node report3d.mjs"
+  },
+  "dependencies": {
+    "rhino3dm": "9.2.0"
+  }
+}
